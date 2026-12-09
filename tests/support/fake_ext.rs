@@ -182,7 +182,12 @@ impl FakeExt {
     }
 
     pub fn log_file(&self) -> PathBuf {
-        self.root.join("state/gillie/logs/gillie.log")
+        // src/log.rs log_dir()
+        self.root.join(if cfg!(target_os = "macos") {
+            "home/Library/Logs/gillie/gillie.log"
+        } else {
+            "state/gillie/logs/gillie.log"
+        })
     }
 
     pub fn log(&self) -> String {

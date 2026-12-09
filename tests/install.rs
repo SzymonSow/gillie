@@ -36,7 +36,11 @@ fn install_and_uninstall_are_exact_and_idempotent() {
     let root = tempfile::tempdir().unwrap();
     let home = root.path().join("home");
     let bin = home.join(".local/lib/gillie/gillie");
-    let nm = home.join(".mozilla/native-messaging-hosts/gillie.json");
+    let nm = home.join(if cfg!(target_os = "macos") {
+        "Library/Application Support/Mozilla/NativeMessagingHosts/gillie.json"
+    } else {
+        ".mozilla/native-messaging-hosts/gillie.json"
+    });
     let lw = home.join(".librewolf/native-messaging-hosts/gillie.json");
     let wf = home.join(".waterfox/native-messaging-hosts/gillie.json");
 
@@ -64,14 +68,17 @@ fn install_and_uninstall_are_exact_and_idempotent() {
     assert!(!lw.exists() && !wf.exists());
     assert!(!home.join(".librewolf").exists() && !home.join(".waterfox").exists());
 
-    fs::create_dir(home.join(".librewolf")).unwrap();
-    ok(&ff(
-        root.path(),
-        &["install", "--no-claude", "--extension-id", "gillie@test"],
-    ));
-    assert_eq!(manifest(&nm), want);
-    assert_eq!(manifest(&lw), want);
-    assert!(!wf.exists());
+    // the LibreWolf/Waterfox profile dirs are only looked for on Linux (src/install.rs)
+    if cfg!(not(target_os = "macos")) {
+        fs::create_dir(home.join(".librewolf")).unwrap();
+        ok(&ff(
+            root.path(),
+            &["install", "--no-claude", "--extension-id", "gillie@test"],
+        ));
+        assert_eq!(manifest(&nm), want);
+        assert_eq!(manifest(&lw), want);
+        assert!(!wf.exists());
+    }
     let leftovers: Vec<_> = fs::read_dir(bin.parent().unwrap())
         .unwrap()
         .map(|e| e.unwrap().file_name())
@@ -95,24 +102,32 @@ fn reinstall_while_a_host_runs_from_the_installed_binary() {
     ok(&ff(root.path(), &["install", "--no-claude"]));
     let mut old = FakeExt::spawn_cmd(isolated_bin(&bin, root.path()), root.path());
     old.hello("aa", "abc");
+    // which file a process runs from is only checked where /proc shows it
+    let linux = cfg!(target_os = "linux");
     let exe = |pid: u32| fs::read_link(format!("/proc/{pid}/exe")).unwrap();
-    assert_eq!(exe(old.pid()), bin);
+    if linux {
+        assert_eq!(exe(old.pid()), bin);
+    }
 
     ok(&ff(root.path(), &["install", "--no-claude"]));
     assert!(
         old.child.try_wait().unwrap().is_none(),
         "the old host keeps running"
     );
-    assert!(exe(old.pid()).to_string_lossy().ends_with(" (deleted)"));
+    if linux {
+        assert!(exe(old.pid()).to_string_lossy().ends_with(" (deleted)"));
+    }
     let (_c, w) = Client::auth(&old, "0011223344556677");
     assert_eq!(w["type"], "welcome", "the old host still serves");
 
     let new = FakeExt::spawn_cmd(isolated_bin(&bin, root.path()), root.path());
-    assert_eq!(exe(new.pid()), bin, "a new spawn uses the new binary");
-    let ino = fs::metadata(format!("/proc/{}/exe", new.pid()))
-        .unwrap()
-        .ino();
-    assert_eq!(ino, fs::metadata(&bin).unwrap().ino());
+    if linux {
+        assert_eq!(exe(new.pid()), bin, "a new spawn uses the new binary");
+        let ino = fs::metadata(format!("/proc/{}/exe", new.pid()))
+            .unwrap()
+            .ino();
+        assert_eq!(ino, fs::metadata(&bin).unwrap().ino());
+    }
 }
 
 #[test]

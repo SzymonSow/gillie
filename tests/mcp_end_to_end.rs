@@ -612,9 +612,13 @@ mod suite {
         h["tools_hash"] = json!(hash());
         ext.send(&h);
         let uid = std::os::unix::fs::MetadataExt::uid(&std::fs::metadata(root.path()).unwrap());
-        let file = root
-            .path()
-            .join(format!("tmp/gillie-{uid}/{}.json", ext.pid()));
+        // macOS has no XDG fallback: the runtime dir is always TMPDIR/gillie
+        let file = if cfg!(target_os = "macos") {
+            fake_ext::run_dir(root.path()).join(format!("{}.json", ext.pid()))
+        } else {
+            root.path()
+                .join(format!("tmp/gillie-{uid}/{}.json", ext.pid()))
+        };
         assert!(fake_ext::wait_for(&file, T), "no instance file in {file:?}");
         let mut m = Mcp::start(root.path(), None);
         let id = m.start_call(RO, ro());
