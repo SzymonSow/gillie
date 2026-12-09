@@ -17,6 +17,15 @@ pub const BIN: &str = env!("CARGO_BIN_EXE_gillie");
 pub const EXT_ID: &str = "gillie@test";
 pub const T: Duration = Duration::from_secs(5);
 
+// where the binary under isolated() keeps its runtime files: src/ipc.rs runtime_dir()
+pub fn run_dir(root: &Path) -> PathBuf {
+    root.join(if cfg!(target_os = "macos") {
+        "tmp/gillie"
+    } else {
+        "run/gillie"
+    })
+}
+
 // Never inherit the developer's HOME or runtime dirs: the binary must only ever see the temp root.
 pub fn isolated(root: &Path) -> Command {
     isolated_bin(BIN, root)
@@ -161,7 +170,7 @@ impl FakeExt {
     }
 
     pub fn runtime_dir(&self) -> PathBuf {
-        self.root.join("run/gillie")
+        run_dir(&self.root)
     }
 
     pub fn instance_file(&self) -> PathBuf {

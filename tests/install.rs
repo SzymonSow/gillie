@@ -157,7 +157,7 @@ fn doctor_reports_manifest_binary_and_instances() {
         "the probe authenticates like a client"
     );
 
-    let run = root.path().join("run/gillie");
+    let run = fake_ext::run_dir(root.path());
     fs::set_permissions(&run, fs::Permissions::from_mode(0o755)).unwrap();
     let out = ff(root.path(), &["doctor"]);
     let text = String::from_utf8_lossy(&out.stdout).to_string();

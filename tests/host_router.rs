@@ -158,7 +158,7 @@ fn closed_stderr_does_not_skip_cleanup() {
 #[test]
 fn insecure_runtime_dir_is_refused() {
     let root = tempfile::tempdir().unwrap();
-    let dir = root.path().join("run/gillie");
+    let dir = fake_ext::run_dir(root.path());
     fs::create_dir_all(&dir).unwrap();
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
     let mut ext = FakeExt::spawn_in(root);
@@ -378,7 +378,7 @@ fn answered_pings_keep_the_host_alive() {
 #[test]
 fn stale_instance_files_are_cleaned_up() {
     let root = tempfile::tempdir().unwrap();
-    let dir = root.path().join("run/gillie");
+    let dir = fake_ext::run_dir(root.path());
     fs::create_dir_all(&dir).unwrap();
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).unwrap();
     let dead = 999_999_999u32;

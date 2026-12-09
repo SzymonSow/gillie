@@ -791,7 +791,7 @@ mod suite {
         "content": [{"type": "text", "text": "Exported GIF (2 frames, 10x10, 1 KB)"}],
         "host_hook": {"save_gif": {"filename": "demo.gif", "data": STANDARD.encode(gif)}}}));
         let r = m.wait(id, T)["result"].clone();
-        let path = root.path().join("run/gillie/gifs/demo.gif");
+        let path = fake_ext::run_dir(root.path()).join("gifs/demo.gif");
         assert_eq!(
             r["content"],
             json!([{"type": "text", "text": format!("Exported GIF (2 frames, 10x10, 1 KB) to {}", path.display())}])
