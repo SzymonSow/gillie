@@ -1,0 +1,25 @@
+[
+  {
+    "namespace": "ffaSpike",
+    "functions": [
+      {
+        "name": "mouse", "type": "function", "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "frameId", "type": "integer" },
+          { "name": "type", "type": "string", "enum": ["click", "move"] },
+          { "name": "x", "type": "number" },
+          { "name": "y", "type": "number" }
+        ]
+      },
+      {
+        "name": "text", "type": "function", "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "frameId", "type": "integer" },
+          { "name": "text", "type": "string", "maxLength": 10000 }
+        ]
+      }
+    ]
+  }
+]

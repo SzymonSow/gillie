@@ -1,0 +1,12 @@
+{
+  "name": "Gillie",
+  "id": "gillie",
+  "geckoId": "gillie@gillie",
+  "hostName": "gillie",
+  "mcpServer": "gillie",
+  "binary": "gillie",
+  "groupTitle": "Gillie·",
+  "runtimeDir": "gillie",
+  "logDir": "gillie/logs",
+  "envPrefix": "GILLIE_"
+}

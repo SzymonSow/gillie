@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 perf fixture</title>
+<style>.card { border: 1px solid #ccc; margin: 4px; padding: 4px; } .row { display: flex; gap: 4px; }</style>
+</head>
+<body>
+<script>
+  // ?n=<elements>: a realistic mix (landmarks, headings, text, links, lists, forms, tables, div soup, images), built at parse time
+  const n = Number(new URLSearchParams(location.search).get('n') ?? 1000);
+  const img = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  const card = (i) => `<section class="card" aria-label="Section ${i}">
+<h2>Section ${i}</h2>
+<p>Paragraph ${i} with <a href="/m2/p/${i}">link ${i}</a> and <span class="meta">meta ${i}</span> <b>bold</b>.</p>
+<ul><li><a href="/m2/a/${i}">Item ${i}a</a></li><li><a href="/m2/b/${i}">Item ${i}b</a></li><li>Plain ${i}</li></ul>
+<form onsubmit="return false"><label>Field ${i} <input name="f${i}"></label><select aria-label="Choice ${i}"><option>One</option><option>Two</option></select><button type="button">Go ${i}</button></form>
+<div class="row"><div><div><span>Deep ${i}</span></div></div><div class="icon" style="cursor:pointer">x</div></div>
+<table><tr><td>A${i}</td><td>B${i}</td></tr></table>
+<img alt="Picture ${i}" width="8" height="8" src="${img}">
+</section>`;
+  const head = '<header><nav aria-label="Main"><a href="/m2/home.html">Home</a> <a href="/m2/about.html">About</a></nav></header>';
+  // html, head, meta, title, style, body, script + header/nav/2 links + main + footer; 30 per card plus one article per 10 cards
+  const base = 13;
+  const cards = Math.max(1, Math.round((n - base) / 30.1));
+  // cards are grouped in articles of 10, as feeds do, so sibling compression (> 50 same-role siblings) does not hide most of the page
+  let html = head + '<main>';
+  for (let i = 0; i < cards; i++) html += (i % 10 ? '' : (i ? '</article>' : '') + `<article aria-label="Group ${i / 10}">`) + card(i);
+  html += '</article></main><footer>Footer</footer>';
+  // ?frame=1: one small iframe under the header, as ads and embeds add, so read_page takes the frame-composition path
+  if (new URLSearchParams(location.search).get('frame')) html = html.replace('<main>', '<iframe title="Embed" width="300" height="100" srcdoc="<button>Embedded</button>"></iframe><main>');
+  document.write(html);
+</script>
+</body>
+</html>

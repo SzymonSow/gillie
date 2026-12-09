@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S7 trusted input target</title>
+<style>
+  body { margin: 0; }
+  #btn { position: absolute; left: 20px; top: 20px; width: 120px; height: 40px; }
+  #inp { position: absolute; left: 20px; top: 80px; width: 200px; height: 30px; }
+  iframe { position: absolute; left: 20px; top: 140px; width: 320px; height: 160px; border: 0; }
+</style>
+<script src="log.js"></script>
+</head>
+<body>
+<button id="btn">btn</button>
+<input id="inp">
+<script>
+  const src = new URLSearchParams(location.search).get('frame');
+  if (src) {
+    const f = document.createElement('iframe');
+    f.addEventListener('load', () => { window.__frameLoaded = true; });
+    f.src = src;
+    document.body.append(f);
+  }
+</script>
+</body>
+</html>

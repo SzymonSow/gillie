@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S12 radix-like</title>
+<style>
+  #css-hover .sub { display: none; }
+  #css-hover:hover .sub { display: block; }
+  [role=menu][hidden] { display: none; }
+  div, button { margin: 8px; }
+</style>
+</head>
+<body>
+<button id="trigger" aria-haspopup="menu" aria-expanded="false">Options</button>
+<div role="menu" id="menu" hidden>
+  <div role="menuitem" id="item-edit" tabindex="-1">Edit</div>
+  <div role="menuitem" id="item-delete" tabindex="-1">Delete</div>
+</div>
+<div id="outside">outside area</div>
+<div id="js-hover">JS hover menu<div id="js-sub" hidden>sub</div></div>
+<div id="css-hover">CSS hover menu<div class="sub">sub</div></div>
+<button id="gate">Trusted gate</button>
+<script>
+  // Mirrors Radix DropdownMenu/DismissableLayer/MenuItem handler logic.
+  window.__state = { open: false, selected: null, highlighted: null, mousedownAfterPreventedPointerdown: null, triggerFocused: null, jsHoverOpen: false, gate: { trusted: 0, untrusted: 0 } };
+  const trigger = document.getElementById('trigger');
+  const menu = document.getElementById('menu');
+  let preventedPointerdown = false;
+  const setOpen = (v) => { __state.open = v; menu.hidden = !v; trigger.setAttribute('aria-expanded', String(v)); };
+  trigger.addEventListener('pointerdown', (e) => {
+    preventedPointerdown = false;
+    if (e.button === 0 && e.ctrlKey === false) {
+      const wasOpen = __state.open;
+      setOpen(!wasOpen);
+      if (!wasOpen) { e.preventDefault(); preventedPointerdown = true; }
+    }
+  });
+  trigger.addEventListener('mousedown', () => { if (preventedPointerdown) __state.mousedownAfterPreventedPointerdown = true; });
+  trigger.addEventListener('click', () => { if (__state.mousedownAfterPreventedPointerdown === null) __state.mousedownAfterPreventedPointerdown = false; __state.triggerFocused = document.activeElement === trigger; });
+  document.addEventListener('pointerdown', (e) => {
+    if (__state.open && !menu.contains(e.target) && !trigger.contains(e.target)) setOpen(false);
+  }, true);
+  for (const item of menu.querySelectorAll('[role=menuitem]')) {
+    let down = false;
+    item.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { item.focus(); __state.highlighted = item.id; } });
+    item.addEventListener('pointerdown', () => { down = true; });
+    item.addEventListener('pointerup', (e) => { if (!down) e.currentTarget.click(); });
+    item.addEventListener('click', () => { __state.selected = item.textContent; setOpen(false); down = false; });
+  }
+  const jsHover = document.getElementById('js-hover');
+  jsHover.addEventListener('pointerenter', () => { document.getElementById('js-sub').hidden = false; __state.jsHoverOpen = true; });
+  document.getElementById('gate').addEventListener('click', (e) => { __state.gate[e.isTrusted ? 'trusted' : 'untrusted']++; });
+</script>
+</body>
+</html>

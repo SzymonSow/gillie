@@ -1,0 +1,3 @@
+# http://127.0.0.1:8000/modal.html | "modal" | viewport 1014x652 @ 0,0 of 652 | scope: viewport; filter:"all" or scope:"page" for whole page | focused ref_3 | modal: page behind dialog is inert
+dialog "Hard" [ref_2] [modal]
+ button "In dialog" [ref_3] [focused]

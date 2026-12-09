@@ -1,0 +1,5 @@
+# https://shop.example/p/42?ref=home | "Runner X – Shop \u003cb\u003e" | viewport 1280x720 @ 0,0 of 3900 | scope: subtree of ref_f2_8 | focused ref_f2_3
+# in: main > form "Buy \"now\""
+radiogroup "Size" [ref_f2_8]
+ radio "42" [ref_f2_9] [checked]
+ radio "43" [ref_f2_10] [disabled]

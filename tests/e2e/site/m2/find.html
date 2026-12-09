@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>M2 find fixture</title>
+<script src="../oracle.js"></script>
+<style>iframe { width: 300px; height: 100px; display: block; }</style>
+</head>
+<body>
+<header>
+  <a href="/m2/home.html" data-id="home">Shop home</a>
+  <input type="search" aria-label="Search products" placeholder="Search…" data-id="searchbox">
+  <button type="button" data-id="search-btn">Search</button>
+  <button type="button" class="cart-toggle" data-id="cart"><svg width="16" height="16" aria-hidden="true"><path d="M0 0h16v16H0z"/></svg></button>
+</header>
+<main>
+  <h1>Checkout</h1>
+  <form aria-label="Logowanie" onsubmit="return false">
+    <label>E-mail <input type="email" data-id="login-email"></label>
+    <label>Hasło <input type="password" data-id="login-pass"></label>
+    <button type="button" data-id="login">Zaloguj się</button>
+  </form>
+  <form aria-label="Newsletter" onsubmit="return false">
+    <label>Email address <input type="email" name="newsletter-email" data-id="news-email"></label>
+    <button type="button" data-id="subscribe">Subscribe</button>
+  </form>
+  <table aria-label="Cart">
+    <tr><td>Red shoe</td><td><button type="button" data-id="remove-1">Remove</button></td></tr>
+    <tr><td>Blue hat</td><td><button type="button" data-id="remove-2">Remove</button></td></tr>
+  </table>
+  <label><input type="checkbox" data-id="terms"> Akceptuję regulamin</label>
+  <a href="/m2/terms.html" data-id="terms-link">Regulamin sklepu</a>
+  <button type="button" data-id="order">Wyślij zamówienie</button>
+  <button type="button" data-id="disabled-order" disabled>Order later</button>
+  <div id="coupon-host"></div>
+  <iframe title="Payment" id="pay"></iframe>
+</main>
+<script>
+  window.__hits = [];
+  const hit = (e) => {
+    const el = e.composedPath().find((n) => n.dataset?.id);
+    if (!el) return;
+    window.__hits.push(el.dataset.id);
+    if (el.localName === 'a') e.preventDefault();
+  };
+  document.addEventListener('click', hit);
+  const root = document.getElementById('coupon-host').attachShadow({ mode: 'closed' });
+  root.innerHTML = '<input aria-label="Coupon code" data-id="coupon-field"><button type="button" data-id="coupon">Apply coupon</button>';
+  root.addEventListener('click', (e) => { e.stopPropagation(); hit(e); });
+  const xo = new URLSearchParams(location.search).get('xo');
+  document.getElementById('pay').src = `${xo}/m2/frame-child.html?label=Payment`;
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>spike S4</title></head>
+<body data-events="[]">
+<input id="i1" aria-label="isolated input"> <div id="ce1" contenteditable="true" aria-label="isolated editable"></div>
+<input id="i2" aria-label="main input"> <div id="ce2" contenteditable="true" aria-label="main editable"></div>
+<script>
+  for (const t of ['beforeinput', 'input']) {
+    document.addEventListener(t, (e) => {
+      const l = JSON.parse(document.body.dataset.events);
+      l.push({ type: e.type, isTrusted: e.isTrusted, inputType: e.inputType, data: e.data });
+      document.body.dataset.events = JSON.stringify(l);
+    }, true);
+  }
+</script>
+</body></html>

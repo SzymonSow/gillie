@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>spike throttle</title>
+<script src="../../oracle.js"></script>
+<style>body { margin: 0; } #far { height: 4000px; } #target { height: 50px; background: #ccc; }</style>
+</head>
+<body>
+<textarea id="ta"></textarea>
+<div id="far"></div>
+<div id="target">target</div>
+<img id="lazy" loading="lazy" width="10" height="10" alt="lazy">
+<div style="height: 2000px"></div>
+<script>
+  const rec = (type, extra) => window.__record({ type, hidden: document.hidden, ...extra });
+  addEventListener('scroll', () => rec('scroll', { y: scrollY }));
+  addEventListener('focus', () => rec('win-focus'));
+  addEventListener('blur', () => rec('win-blur'));
+  document.addEventListener('visibilitychange', () => rec('visibility', { state: document.visibilityState }));
+  const ta = document.getElementById('ta');
+  ta.addEventListener('focus', () => rec('ta-focus'));
+  ta.addEventListener('blur', () => rec('ta-blur'));
+  ta.addEventListener('input', (e) => rec('input', { isTrusted: e.isTrusted, inputType: e.inputType, value: ta.value }));
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && rec('io'))).observe(document.getElementById('target'));
+  const img = document.getElementById('lazy');
+  img.addEventListener('load', () => rec('img-load'));
+  img.src = 'dot.svg?' + Math.random();
+
+  window.__rafN = 0;
+  window.__startRaf = () => { const tick = () => { window.__rafN++; requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+  window.__timers = {};
+  window.__startTimers = (delays, chain) => {
+    for (const d of delays) {
+      const got = (window.__timers[d] = []);
+      let last = performance.now();
+      const step = () => {
+        const now = performance.now();
+        got.push(Math.round(now - last));
+        last = now;
+        if (got.length < chain) setTimeout(step, d);
+      };
+      setTimeout(step, d);
+    }
+  };
+</script>
+</body>
+</html>

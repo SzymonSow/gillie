@@ -1,0 +1,83 @@
+[
+  {
+    "namespace": "ffTrusted",
+    "description": "Gillie L1a: trusted input through Gecko EventUtils in a per-frame JSWindowActor (INPUT.md §5). Background page only.",
+    "types": [
+      {
+        "id": "Modifiers",
+        "type": "object",
+        "properties": {
+          "shift": { "type": "boolean", "optional": true },
+          "ctrl": { "type": "boolean", "optional": true },
+          "alt": { "type": "boolean", "optional": true },
+          "meta": { "type": "boolean", "optional": true }
+        }
+      },
+      {
+        "id": "Point",
+        "type": "object",
+        "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+      }
+    ],
+    "functions": [
+      {
+        "name": "status", "type": "function", "async": true,
+        "description": "Resolves to an empty string when trusted input can be used, otherwise to the reason (for example an untested Gecko version).",
+        "parameters": []
+      },
+      {
+        "name": "mouse", "type": "function", "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer", "minimum": 0 },
+          { "name": "frameId", "type": "integer", "minimum": 0 },
+          {
+            "name": "event", "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["click", "move"] },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "clickCount": { "type": "integer", "minimum": 1, "maximum": 3, "optional": true },
+              "modifiers": { "$ref": "Modifiers", "optional": true }
+            }
+          }
+        ]
+      },
+      {
+        "name": "drag", "type": "function", "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer", "minimum": 0 },
+          { "name": "frameId", "type": "integer", "minimum": 0 },
+          {
+            "name": "drag", "type": "object",
+            "properties": {
+              "path": { "type": "array", "items": { "$ref": "Point" }, "minItems": 2, "maxItems": 21 },
+              "modifiers": { "$ref": "Modifiers", "optional": true }
+            }
+          }
+        ]
+      },
+      {
+        "name": "key", "type": "function", "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer", "minimum": 0 },
+          { "name": "frameId", "type": "integer", "minimum": 0 },
+          {
+            "name": "event", "type": "object",
+            "properties": {
+              "key": { "type": "string", "minLength": 1, "maxLength": 16 },
+              "modifiers": { "$ref": "Modifiers", "optional": true }
+            }
+          }
+        ]
+      },
+      {
+        "name": "text", "type": "function", "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer", "minimum": 0 },
+          { "name": "frameId", "type": "integer", "minimum": 0 },
+          { "name": "text", "type": "string", "minLength": 1, "maxLength": 10000 }
+        ]
+      }
+    ]
+  }
+]

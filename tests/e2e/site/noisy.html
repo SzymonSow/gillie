@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture noisy</title>
+<script src="oracle.js"></script>
+</head>
+<body>
+<p id="clock"></p>
+<div id="carousel" aria-roledescription="carousel"><p class="slide">Slide 1</p></div>
+<p><button id="work">Working button</button> <span id="worked">0</span></p>
+<p><button id="gate">Trusted gate</button> <span id="gated">0</span></p>
+<script>
+  window.__noise = { ticks: 0, slides: 0, polls: 0 };
+  setInterval(() => { document.getElementById('clock').textContent = new Date().toISOString(); window.__noise.ticks++; }, 100);
+  setInterval(() => { document.querySelector('#carousel .slide').textContent = `Slide ${(++window.__noise.slides % 3) + 1}`; }, 500);
+  setInterval(() => fetch('poll.json?' + Date.now()).then(() => window.__noise.polls++), 500);
+  document.addEventListener('click', () => navigator.sendBeacon('/log', JSON.stringify({ type: 'beacon' })));
+  window.__work = 0;
+  window.__gate = { attempts: 0, accepted: 0 };
+  document.getElementById('work').addEventListener('click', (e) => {
+    document.getElementById('worked').textContent = String(++window.__work);
+    window.__record({ type: 'work', isTrusted: e.isTrusted, hidden: document.hidden });
+  });
+  document.getElementById('gate').addEventListener('click', (e) => {
+    window.__gate.attempts++;
+    if (!e.isTrusted) return;
+    document.getElementById('gated').textContent = String(++window.__gate.accepted);
+  });
+</script>
+</body>
+</html>

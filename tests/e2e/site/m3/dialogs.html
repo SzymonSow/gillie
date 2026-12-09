@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m3 dialogs</title>
+<script>
+  // before anything else, so it runs before a commit-time hook can land (S6)
+  const early = new URLSearchParams(location.search).get('early');
+  window.__early = early === 'confirm' ? { answer: confirm('Early confirm?') } : early === 'alert' ? { answer: alert('Early alert') } : null;
+</script>
+<script src="../oracle.js"></script>
+</head>
+<body>
+<button id="alert">Show alert</button>
+<button id="confirm">Show confirm</button>
+<button id="prompt">Show prompt</button>
+<script>
+  const rec = (kind, answer) => window.__record({ type: 'dialog', kind, answer });
+  document.getElementById('alert').addEventListener('click', () => rec('alert', alert('Hello alert')));
+  document.getElementById('confirm').addEventListener('click', () => rec('confirm', confirm('Delete item?')));
+  document.getElementById('prompt').addEventListener('click', () => rec('prompt', prompt('Your name?', 'default')));
+  if (new URLSearchParams(location.search).get('late') === 'alert') addEventListener('load', () => setTimeout(() => rec('late-alert', alert('Late alert')), 0));
+</script>
+</body>
+</html>

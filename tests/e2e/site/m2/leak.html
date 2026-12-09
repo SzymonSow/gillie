@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 leak fixture</title>
+<script src="../oracle.js"></script>
+</head>
+<body>
+<main>
+<h1>Sensitive values inside names</h1>
+<form aria-label="Login" onsubmit="return false">
+  <table>
+    <tr><td>Username</td><td><input name="u" value="alice"></td></tr>
+    <tr><td>Password</td><td><input type="password" name="p" value="hunter2-secret"></td></tr>
+    <tr><td>Card</td><td><input autocomplete="cc-number" name="cc" value="4111111111111111"></td></tr>
+    <tr><td>OTP</td><td><input autocomplete="one-time-code" name="otp" value="913377"></td></tr>
+  </table>
+  <label><input type="checkbox"> Remember <input type="password" value="labelpw-secret"></label>
+  <button type="button">Show <input type="password" value="btnpw-secret"></button>
+  <span id="lb">PIN</span><input type="password" id="pin" value="pinpw-secret"><input aria-labelledby="lb pin" value="x">
+  <span id="expl">Expires</span><select id="exp" autocomplete="cc-exp"><option>0101-secret</option><option selected>1131-secret</option></select>
+  <input aria-labelledby="expl exp" value="y">
+  <input aria-label="Note" aria-describedby="pin" value="z">
+</form>
+</main>
+</body>
+</html>

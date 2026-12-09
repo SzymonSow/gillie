@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m3 trusted gate</title><script src="../oracle.js"></script></head>
+<body>
+<button id="gate">Trusted gate</button> <span id="gated">0</span>
+<script>
+  window.__gate = { attempts: 0, accepted: 0 };
+  document.getElementById('gate').addEventListener('click', (e) => {
+    window.__gate.attempts++;
+    if (!e.isTrusted) return;
+    document.getElementById('gated').textContent = String(++window.__gate.accepted);
+  });
+</script>
+</body>
+</html>

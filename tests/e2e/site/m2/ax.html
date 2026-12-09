@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AX probe</title>
+<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} .ptr{cursor:pointer} #sc{height:60px;overflow:auto}</style>
+</head><body>
+<header><nav aria-label="Primary"><a href="/x">Home</a> <a href="javascript:void(0)">JS</a></nav>
+<button id="cart"><svg width="16" height="16"><title>cart</title><rect width="16" height="16"/></svg></button>
+<button aria-label="Close"><span aria-hidden="true">×</span></button>
+<button class="icon-settings"></button>
+</header>
+<main>
+<h1>Main title</h1>
+<h3 role="heading" aria-level="4">Level four</h3>
+<p>Para with <b>bold</b> and <a href="https://other.example/page">link</a>.</p>
+<div aria-hidden="true" id="ah">Visible but aria-hidden</div>
+<div style="visibility:hidden"><span style="visibility:visible">Re-shown</span> Hidden text</div>
+<div style="display:contents"><button>In contents</button></div>
+<span class="sr">Screen reader only</span>
+<span style="opacity:0">Transparent</span>
+<details><summary>More info</summary><p>Hidden details body</p></details>
+<div inert><button>Inert button</button></div>
+<div hidden><button>Hidden attr button</button></div>
+<div class="ptr">Pointer div</div>
+<div id="idl">IDL onclick div</div>
+<fieldset disabled><legend>Shipping</legend><input aria-label="Street"></fieldset>
+<label>Password <input type="password" value="hunter2"></label>
+<input aria-label="Card" autocomplete="cc-number" value="4111111111111111">
+<select aria-label="Colour"><option value="r">Red</option><option value="g" selected>Green</option></select>
+<div role="slider" aria-label="Volume" aria-valuenow="30" aria-valuetext="30 percent" tabindex="0"></div>
+<div role="checkbox" aria-checked="mixed" aria-label="All" tabindex="0"></div>
+<button aria-pressed="true">Bold</button>
+<button aria-expanded="false" aria-haspopup="menu">Menu</button>
+<input aria-label="Email" required aria-invalid="true" aria-describedby="eh" value="x@">
+<span id="eh">Enter a valid email</span>
+<table aria-label="Orders"><thead><tr><th>Id</th><th>Item</th><th>Action</th></tr></thead>
+<tbody><tr><td>1</td><td>Shoe</td><td><button>Edit</button></td></tr><tr><td>2</td><td>Sock with a really really long name that goes past forty chars</td><td>none</td></tr></tbody></table>
+<div role="grid" aria-label="Big" aria-rowcount="5000"><div role="row"><div role="gridcell">r1</div></div></div>
+<ul id="sc" aria-label="Feed"><li aria-setsize="300">a</li><li aria-setsize="300">b</li><li aria-setsize="300">c</li><li aria-setsize="300">d</li></ul>
+<ul id="long"></ul>
+<div role="combobox" aria-label="Pick" aria-owns="lb" aria-expanded="true" tabindex="0"></div>
+<x-host id="host"><span slot="s">Slotted light</span><span>Unslotted light</span></x-host>
+<iframe title="Same" src="ax-child.html" width="300" height="100"></iframe>
+<iframe title="Cross" id="cross" width="300" height="100"></iframe>
+<iframe title="Pixel" src="ax-child.html" width="0" height="0"></iframe>
+</main>
+<div role="listbox" id="lb" aria-label="Options"><div role="option">Opt A</div><div role="option" aria-selected="true">Opt B</div></div>
+<footer>Footer text</footer>
+<script>
+document.getElementById('idl').onclick = () => {};
+const ul = document.getElementById('long');
+for (let i = 0; i < 80; i++) { const li = document.createElement('li'); li.textContent = 'Item ' + i; ul.appendChild(li); }
+const host = document.getElementById('host');
+const sr = host.attachShadow({ mode: 'closed' });
+sr.innerHTML = '<button>Closed shadow button</button><slot name="s"></slot><span role="button" tabindex="0" aria-label="Shadow role button"></span>';
+document.getElementById('cross').src = location.href.replace('127.0.0.1', 'localhost').replace(/[^/]*$/, 'ax-child.html');
+</script>
+</body></html>

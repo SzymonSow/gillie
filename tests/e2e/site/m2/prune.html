@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 prune fixture</title>
+<script src="../oracle.js"></script>
+</head>
+<body>
+<main>
+<h1>Pruning of unrendered text</h1>
+<div style="content-visibility:hidden">CV hidden direct text<span>CV hidden span</span><button type="button">CV hidden button</button></div>
+<details><summary>Closed details</summary>Details direct secret text<p>Details para secret</p><button type="button">Details button</button></details>
+<details open><summary>Open details</summary>Open details text</details>
+<div hidden="until-found">Until found secret text<button type="button">UF button</button></div>
+<div role="listbox" aria-label="Owner" aria-owns="o1 o2 o3"></div>
+<div inert><div role="option" id="o1">Inert owned option</div></div>
+<div style="display:none"><div role="option" id="o2">Display none owned option</div></div>
+<div><div role="option" id="o3">Live owned option</div></div>
+</main>
+</body>
+</html>

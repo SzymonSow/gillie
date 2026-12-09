@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m5 trusted frame</title><script src="../../oracle.js"></script><style>body { margin: 0; } #fb { position: absolute; left: 10px; top: 10px; width: 120px; height: 40px; } #fi { position: absolute; left: 10px; top: 80px; width: 150px; }</style></head>
+<body>
+<button id="fb">Frame button</button>
+<input id="fi" aria-label="Frame field">
+<script>
+  const log = (e) => window.__record({ type: e.type, id: e.target?.id || null, isTrusted: e.isTrusted, key: e.key });
+  for (const t of ['pointerdown', 'click']) document.getElementById('fb').addEventListener(t, log);
+  for (const t of ['keydown', 'input']) document.getElementById('fi').addEventListener(t, log);
+</script>
+</body>
+</html>

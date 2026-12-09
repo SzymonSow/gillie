@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 shadow fixture</title>
+<script src="../oracle.js"></script>
+</head>
+<body>
+<main>
+  <h1>Shadow fixture</h1>
+  <div id="open-host"></div>
+  <div id="closed-host"><span slot="label">Slotted label</span><span>Unslotted text</span></div>
+  <div id="fallback-host"></div>
+</main>
+<script>
+  window.__clicks = {};
+  const count = (k) => () => { window.__clicks[k] = (window.__clicks[k] ?? 0) + 1; };
+
+  const open = document.getElementById('open-host').attachShadow({ mode: 'open' });
+  open.innerHTML = '<button type="button">Open action</button>';
+  open.querySelector('button').addEventListener('click', count('open'));
+
+  // closed: page script keeps the only reference, as frameworks do; BiDi tests reach it through window.__closedRoot
+  const closed = document.getElementById('closed-host').attachShadow({ mode: 'closed' });
+  closed.innerHTML = '<h2><slot name="label">Label fallback</slot></h2><button type="button">Closed action</button><div id="inner-host"></div>';
+  closed.querySelector('button').addEventListener('click', count('closed'));
+  const nested = closed.getElementById('inner-host').attachShadow({ mode: 'open' });
+  nested.innerHTML = '<a href="/m2/find.html">Nested link</a><input aria-label="Nested field">';
+  nested.querySelector('a').addEventListener('click', (e) => { e.preventDefault(); count('nested')(); });
+  window.__closedRoot = closed;
+
+  const fb = document.getElementById('fallback-host').attachShadow({ mode: 'closed' });
+  fb.innerHTML = '<p><slot>Fallback text</slot></p>';
+</script>
+</body>
+</html>

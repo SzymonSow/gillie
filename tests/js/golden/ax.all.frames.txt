@@ -1,0 +1,100 @@
+# http://127.0.0.1:8000/ax.html | "AX probe" | viewport 1014x652 @ 0,0 of 2651 | scope: page
+banner [ref_1]
+ navigation "Primary" [ref_2]
+  link "Home" [ref_3] href="/x"
+  link "JS" [ref_4]
+ button "cart" [ref_5]
+ button "Close" [ref_7]
+ button [ref_8] [hint=icon]
+main [ref_9]
+ heading "Main title" [ref_10] [level=1]
+ heading "Level four" [ref_11] [level=4]
+ paragraph [ref_12]
+  text "Para with bold and"
+  link "link" [ref_13] href="https://other.example/page"
+  text "."
+ text "Visible but aria-hidden"
+ text "Re-shown"
+ button "In contents" [ref_14]
+ text "Screen reader only"
+ text "Transparent"
+ group [ref_15]
+  button "More info" [ref_16] [collapsed]
+ generic [ref_17] "Pointer div"
+ generic [ref_18] "IDL onclick div"
+ group "Shipping" [ref_19]
+  textbox "Street" [ref_20] [disabled]
+ textbox "Password" [ref_21] type="password" [value redacted]
+ textbox "Card" [ref_22] [value redacted]
+ combobox "Colour" [ref_23] value="Green"
+  option "Red" value="r"
+  option "Green" (selected) value="g"
+ slider "Volume" [ref_24] value="30 percent"
+ checkbox "All" [ref_25] [checked=mixed]
+ button "Bold" [ref_26] [pressed]
+ button "Menu" [ref_27] [collapsed] [haspopup=menu]
+ textbox "Email" [ref_28] value="x@" [required] [invalid]
+ text "Enter a valid email"
+ table "Orders" [ref_29]
+  row "Id | Item | Action" [ref_31]
+  row "1 | Shoe | Edit" [ref_36]
+   button "Edit" [ref_40]
+  row "2 | Sock with a really really long name tha… | none" [ref_41]
+ grid "Big" [ref_45] [rows=5000]
+  row "r1" [ref_46]
+   gridcell "r1" [ref_47]
+ list "Feed" [ref_48] [rows=300] [scroll]
+  listitem [ref_49] "a"
+  listitem [ref_50] "b"
+  listitem [ref_51] "c"
+  listitem [ref_52] "d"
+ list [ref_53]
+  listitem [ref_54] "Item 0"
+  listitem [ref_55] "Item 1"
+  listitem [ref_56] "Item 2"
+  listitem [ref_57] "Item 3"
+  listitem [ref_58] "Item 4"
+  listitem [ref_59] "Item 5"
+  listitem [ref_60] "Item 6"
+  listitem [ref_61] "Item 7"
+  listitem [ref_62] "Item 8"
+  listitem [ref_63] "Item 9"
+  listitem [ref_64] "Item 10"
+  listitem [ref_65] "Item 11"
+  listitem [ref_66] "Item 12"
+  listitem [ref_67] "Item 13"
+  listitem [ref_68] "Item 14"
+  listitem [ref_69] "Item 15"
+  listitem [ref_70] "Item 16"
+  listitem [ref_71] "Item 17"
+  listitem [ref_72] "Item 18"
+  listitem [ref_73] "Item 19"
+  listitem [ref_74] "Item 20"
+  listitem [ref_75] "Item 21"
+  listitem [ref_76] "Item 22"
+  listitem [ref_77] "Item 23"
+  listitem [ref_78] "Item 24"
+  listitem [ref_79] "Item 25"
+  listitem [ref_80] "Item 26"
+  listitem [ref_81] "Item 27"
+  listitem [ref_82] "Item 28"
+  listitem [ref_83] "Item 29"
+  … 50 more listitem (use ref_id=ref_53 to expand)
+ combobox "Pick" [ref_134] [expanded]
+  listbox "Options" [ref_135]
+   option "Opt A" [ref_136]
+   option "Opt B" [ref_137] [selected]
+ button "Closed shadow button" [ref_138]
+ text "Slotted light"
+ button "Shadow role button" [ref_139]
+ iframe "Same" [ref_140]
+  heading "Child heading" [ref_f1_1] [level=2]
+  button "Child button" [ref_f1_2]
+  iframe "Grand" [ref_f1_3]
+   button "Grand button" [ref_f2_1]
+ iframe "Cross" [ref_141]
+  heading "Child heading" [ref_f3_1] [level=2]
+  button "Child button" [ref_f3_2]
+  iframe "Grand" [ref_f3_3]
+   button "Grand button" [ref_f4_1]
+contentinfo [ref_142] "Footer text"

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>frame nest</title>
+</head>
+<body>
+<p>Nest text</p>
+<script>
+  const xo = new URLSearchParams(location.search).get('xo');
+  const f = Object.assign(document.createElement('iframe'), { title: 'Deep frame', src: `${xo}/m2/frame-child.html?label=Deep` });
+  document.body.append(f);
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Node (no npm deps planned, but just in case)
+node_modules/
+npm-debug.log*
+
+# Build outputs
+/dist/
+# vendored npm + addons-linter for make amo-lint
+/.tools/
+*.xpi
+*.zip
+
+# Test artefacts
+/tests/e2e/out/
+/tests/e2e/tmp/
+*.profraw
+*.lcov
+
+# Local secrets / env
+.env
+.env.*
+.claude/settings.local.json
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

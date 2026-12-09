@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m3 dnd</title>
+<script src="../oracle.js"></script>
+<style>
+  body { margin: 0; }
+  #src, #zone { position: absolute; width: 120px; height: 60px; border: 1px solid; }
+  #src { left: 10px; top: 10px; }
+  #zone { left: 300px; top: 10px; }
+  #list { position: absolute; left: 10px; top: 120px; margin: 0; padding: 0; }
+  #list li { height: 40px; border: 1px solid; margin: 0 0 4px; list-style: none; width: 200px; }
+</style>
+</head>
+<body>
+<div id="src" draggable="true">drag me</div>
+<div id="zone">drop here</div>
+<ul id="list">
+  <li data-id="a"><span id="h-a">a (handle)</span></li>
+  <li data-id="b" id="i-b">b</li>
+  <li data-id="c" id="i-c">c</li>
+</ul>
+<script>
+  window.__state = { dropped: null, html5: [], order: ['a', 'b', 'c'], capture: null };
+  const src = document.getElementById('src');
+  const zone = document.getElementById('zone');
+  for (const t of ['dragstart', 'dragend']) src.addEventListener(t, () => __state.html5.push(t));
+  for (const t of ['dragenter', 'dragover', 'drop']) zone.addEventListener(t, () => __state.html5.push(t));
+  src.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'payload'));
+  zone.addEventListener('dragover', (e) => e.preventDefault());
+  zone.addEventListener('drop', (e) => { e.preventDefault(); __state.dropped = e.dataTransfer.getData('text/plain'); });
+  // dnd-kit style pointer sensor: document listeners, 5 px activation distance, drop target from elementFromPoint
+  const list = document.getElementById('list');
+  list.addEventListener('pointerdown', (e) => {
+    const item = e.target.closest('li');
+    if (!item || e.button !== 0) return;
+    try { e.target.setPointerCapture(e.pointerId); __state.capture = 'ok'; } catch (err) { __state.capture = err.name; }
+    const start = { x: e.clientX, y: e.clientY };
+    let active = false;
+    const move = (m) => { if (Math.hypot(m.clientX - start.x, m.clientY - start.y) > 5) active = true; };
+    const up = (u) => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      if (!active) return;
+      const over = document.elementFromPoint(u.clientX, u.clientY)?.closest('li');
+      if (!over || over === item) return;
+      over.after(item);
+      __state.order = [...list.children].map((li) => li.dataset.id);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
+</script>
+</body>
+</html>

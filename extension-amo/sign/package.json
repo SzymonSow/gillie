@@ -1,0 +1,8 @@
+{
+  "name": "amo-sign",
+  "private": true,
+  "description": "Pinned web-ext for make sign-unlisted (docs/AMO.md); installed by extension-amo/sign.sh into .tools/",
+  "dependencies": {
+    "web-ext": "10.9.0"
+  }
+}

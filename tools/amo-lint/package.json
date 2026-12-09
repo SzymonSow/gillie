@@ -1,0 +1,7 @@
+{
+  "name": "gillie-amo-lint",
+  "private": true,
+  "dependencies": {
+    "addons-linter": "10.17.0"
+  }
+}

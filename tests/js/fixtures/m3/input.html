@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m3 input fixture</title>
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 14px sans-serif; }
+  .abs { position: absolute; margin: 0; }
+  #scroller { left: 600px; top: 10px; width: 200px; height: 120px; overflow: auto; }
+  #scroller div { height: 1000px; }
+  #slider { left: 10px; top: 400px; width: 200px; height: 20px; background: #ddd; touch-action: none; }
+  #src { left: 10px; top: 440px; width: 80px; height: 30px; background: #ccf; }
+  #zone { left: 200px; top: 440px; width: 120px; height: 50px; background: #cfc; }
+  #list { left: 400px; top: 400px; width: 150px; }
+  #list li { height: 30px; list-style: none; background: #eee; margin: 2px; }
+  #hovermenu { left: 600px; top: 200px; width: 120px; height: 30px; background: #fdd; }
+  #spacer { height: 3000px; }
+</style>
+</head>
+<body>
+<p><button id="btn">Plain</button> <button id="toggle" aria-expanded="false">Toggle</button> <span id="menuhost"></span></p>
+<p><button id="radix">Radix trigger</button> <button id="work">Working</button> <span id="worked">0</span> <button id="gate">Gate</button></p>
+<p><button id="save">Save</button> <span role="status" id="status"></span> <button id="later">Load later</button> <button id="dlg">Dialog</button></p>
+<p id="clock"></p>
+<form id="f"><input id="a" aria-label="First" value="hello world"> <input id="b" aria-label="Second"> <button>Submit</button></form>
+<form id="f2"><input id="solo" aria-label="Solo"></form>
+<form id="f3"><input id="t1" aria-label="T1"><input id="t2" aria-label="T2"></form>
+<textarea id="ta" aria-label="Notes">ab
+cdef
+g</textarea>
+<select id="sel" aria-label="Pick"><option>one</option><option disabled>two</option><option>three</option></select>
+<span><input type="radio" name="r" id="r1" value="1" aria-label="R1"><input type="radio" name="r" id="r2" value="2" aria-label="R2"></span>
+<input type="checkbox" id="cb" aria-label="Check">
+<label id="cblabel"><input type="checkbox" id="cb2"> Labelled check</label>
+<div id="ed" contenteditable="true" aria-label="Editor">edit me</div>
+<div id="host"></div>
+<p id="para">Triple click <b>selects</b> this paragraph.</p>
+<div id="scroller" class="abs" aria-label="Scroller"><div>inner</div></div>
+<div id="slider" class="abs" role="slider" aria-label="Slider" aria-valuenow="0" tabindex="0"></div>
+<div id="src" class="abs" draggable="true">drag me</div>
+<div id="zone" class="abs">drop</div>
+<ul id="list" class="abs"><li id="i1">Item 1</li><li id="i2">Item 2</li><li id="i3">Item 3</li></ul>
+<div id="hovermenu" class="abs">Hover <span id="sub" hidden>submenu</span></div>
+<div id="spacer"></div>
+<button id="far">Far</button>
+<script>
+  window.__log = [];
+  const rec = (o) => window.__log.push({ ...o, t: performance.now() });
+  const $ = (id) => document.getElementById(id);
+  for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu', 'focus'])
+    for (const id of ['btn', 'radix', 'gate', 'far']) $(id).addEventListener(t, (e) => rec({ type: t, id, trusted: e.isTrusted, detail: e.detail, button: e.button, buttons: e.buttons, ctrl: e.ctrlKey, shift: e.shiftKey, prevented: e.defaultPrevented, active: document.activeElement?.id }));
+  $('toggle').addEventListener('click', () => {
+    const open = $('toggle').getAttribute('aria-expanded') === 'true';
+    $('toggle').setAttribute('aria-expanded', String(!open));
+    $('menuhost').innerHTML = open ? '' : '<span role="menu" aria-label="Actions"><span role="menuitem">One</span></span>';
+  });
+  $('radix').addEventListener('pointerdown', (e) => { if (e.button === 0 && !e.ctrlKey) { e.preventDefault(); rec({ type: 'radix-open' }); } });
+  $('work').addEventListener('click', () => { $('worked').textContent = String(Number($('worked').textContent) + 1); });
+  $('gate').addEventListener('click', (e) => { if (e.isTrusted) $('gate').textContent = 'Gate passed'; });
+  $('save').addEventListener('click', () => setTimeout(() => { $('status').textContent = 'Saved'; }, 120));
+  $('later').addEventListener('click', () => setTimeout(() => { const p = document.createElement('p'); p.id = 'loaded'; p.textContent = 'Loaded  the   data!'; document.body.prepend(p); }, 300));
+  $('dlg').addEventListener('click', () => { const d = document.createElement('dialog'); d.setAttribute('aria-label', 'Cookies'); d.textContent = 'cookie text'; document.body.append(d); d.showModal(); });
+  setInterval(() => { $('clock').textContent = new Date().toISOString(); }, 100);
+  for (const f of ['f', 'f2', 'f3']) $(f).addEventListener('submit', (e) => { e.preventDefault(); rec({ type: 'submit', form: f }); });
+  $('sel').addEventListener('change', () => rec({ type: 'change', id: 'sel', value: $('sel').value }));
+  for (const r of ['r1', 'r2']) $(r).addEventListener('click', (e) => rec({ type: 'click', id: r, detail: e.detail }));
+  // Radix-Slider-like: unguarded setPointerCapture in pointerdown
+  const sl = $('slider');
+  sl.addEventListener('pointerdown', (e) => { sl.setPointerCapture(e.pointerId); rec({ type: 'slider-down', captured: sl.hasPointerCapture(e.pointerId) }); });
+  sl.addEventListener('gotpointercapture', () => rec({ type: 'gotcapture' }));
+  sl.addEventListener('lostpointercapture', () => rec({ type: 'lostcapture' }));
+  sl.addEventListener('pointermove', (e) => { if (sl.hasPointerCapture(e.pointerId)) sl.setAttribute('aria-valuenow', String(Math.round(e.clientX - sl.getBoundingClientRect().left))); });
+  sl.addEventListener('pointerup', (e) => { sl.releasePointerCapture(e.pointerId); rec({ type: 'slider-up', target: e.target.id }); });
+  // HTML5 DnD
+  window.__dnd = { events: [], dropped: null };
+  $('src').addEventListener('dragstart', (e) => { __dnd.events.push('dragstart'); e.dataTransfer.setData('text/plain', 'payload'); });
+  $('src').addEventListener('dragend', () => __dnd.events.push('dragend'));
+  for (const t of ['dragenter', 'dragover', 'drop']) $('zone').addEventListener(t, (e) => { __dnd.events.push(t); if (t !== 'dragenter') e.preventDefault(); if (t === 'drop') __dnd.dropped = e.dataTransfer.getData('text/plain'); });
+  // dnd-kit-like pointer sortable: drag item 1 below item 3
+  let dragging = null;
+  $('list').addEventListener('pointerdown', (e) => { dragging = { el: e.target.closest('li'), y: e.clientY, moves: 0 }; });
+  document.addEventListener('pointermove', (e) => { if (dragging) dragging.moves++; });
+  document.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('li');
+    if (over && over !== dragging.el && dragging.moves >= 3) over.after(dragging.el);
+    rec({ type: 'sort-end', moves: dragging.moves });
+    dragging = null;
+  });
+  // JS hover menu
+  $('hovermenu').addEventListener('mouseenter', () => { $('sub').hidden = false; });
+  $('hovermenu').addEventListener('mouseleave', () => { $('sub').hidden = true; });
+  // shadow DOM tab stop
+  $('host').attachShadow({ mode: 'closed' }).innerHTML = '<button id="shadowbtn">In shadow</button>';
+</script>
+</body>
+</html>

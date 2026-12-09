@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m3 contenteditable</title><script src="../oracle.js"></script></head>
+<body>
+<div id="mut" contenteditable="true" aria-label="Mutation editor" style="min-height:2em;border:1px solid"></div>
+<div id="bi" contenteditable="true" aria-label="Beforeinput editor" style="min-height:2em;border:1px solid"></div>
+<script>
+  window.__state = {
+    mut: { model: '', beforeinput: 0, input: 0, inputTrusted: null, inputType: null },
+    bi: { model: '', beforeinput: 0, beforeinputTrusted: null, dom: '' },
+  };
+  const mut = document.getElementById('mut');
+  // ProseMirror style: the model follows DOM mutations
+  new MutationObserver(() => { __state.mut.model = mut.textContent; }).observe(mut, { childList: true, characterData: true, subtree: true });
+  mut.addEventListener('beforeinput', () => { __state.mut.beforeinput++; });
+  mut.addEventListener('input', (e) => { __state.mut.input++; __state.mut.inputTrusted = e.isTrusted; __state.mut.inputType = e.inputType; });
+  // Lexical/Slate style: the model changes only through beforeinput, and the DOM is re-rendered from it
+  const bi = document.getElementById('bi');
+  bi.addEventListener('beforeinput', (e) => {
+    __state.bi.beforeinput++;
+    __state.bi.beforeinputTrusted = e.isTrusted;
+    e.preventDefault();
+    if (e.inputType === 'insertText') __state.bi.model += e.data;
+    bi.textContent = __state.bi.model;
+    __state.bi.dom = bi.textContent;
+  });
+  bi.addEventListener('input', () => { __state.bi.dom = bi.textContent; });
+</script>
+</body>
+</html>

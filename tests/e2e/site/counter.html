@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture counter</title>
+<script src="oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; background: rgb(0, 160, 80); }
+  #big { position: absolute; left: 0; top: 0; width: 400px; height: 200px; }
+  main { padding-top: 220px; }
+  #spacer { height: 2400px; }
+</style>
+</head>
+<body>
+<button id="big">Big target</button>
+<main>
+  <button id="count">Count</button>
+  <label for="name">Name</label> <input id="name">
+  <p id="para">Plain paragraph text.</p>
+  <div id="spacer"></div>
+  <button id="far">Far button</button>
+</main>
+<script>
+  window.__clicks = {};
+  for (const el of document.querySelectorAll('button')) {
+    el.addEventListener('click', (e) => {
+      window.__clicks[el.id] = (window.__clicks[el.id] ?? 0) + 1;
+      window.__post({ type: 'click', id: el.id, page: location.href, isTrusted: e.isTrusted, x: e.clientX, y: e.clientY, detail: e.detail, hidden: document.hidden, scrollY });
+    });
+  }
+  for (const t of ['pointerdown', 'mousedown', 'mouseup', 'pointerup']) document.addEventListener(t, (e) => window.__record({ type: t, id: e.target.id }));
+  const name = document.getElementById('name');
+  name.addEventListener('input', (e) => window.__record({ type: 'input', isTrusted: e.isTrusted, inputType: e.inputType, value: name.value }));
+  for (const t of ['keydown', 'keyup']) name.addEventListener(t, (e) => window.__record({ type: t, key: e.key, isTrusted: e.isTrusted }));
+</script>
+</body>
+</html>

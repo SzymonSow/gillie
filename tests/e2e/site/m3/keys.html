@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m3 keys</title><script src="../oracle.js"></script><script src="ev.js"></script></head>
+<body>
+<form id="f">
+  <label for="a">First</label> <input id="a">
+  <label for="b">Second</label> <input id="b">
+  <button id="submit">Submit</button>
+  <label><input type="checkbox" id="rm"> Remember me</label> <label><input type="radio" name="r" id="r1"> Radio one</label>
+</form>
+<p><label for="ta">Notes</label> <textarea id="ta"></textarea></p>
+<p><label for="nav">Caret</label> <input id="nav" value="abcdef"></p>
+<p><label for="pd">Locked</label> <input id="pd" value="keep"></p>
+<p><label><input type="checkbox" id="cb"> Agree</label> <button id="sp" type="button">Space button</button></p>
+<ul id="lb" role="listbox" tabindex="0" aria-label="Fruits" aria-activedescendant="o1">
+  <li role="option" id="o1" aria-selected="true">Apple</li>
+  <li role="option" id="o2" aria-selected="false">Banana</li>
+  <li role="option" id="o3" aria-selected="false">Cherry</li>
+</ul>
+<div id="ce" contenteditable="true" aria-label="Editor" style="min-height:2em;border:1px solid">one</div>
+<script>
+  window.__loads = Number(sessionStorage.getItem('loads') ?? 0) + 1;
+  sessionStorage.setItem('loads', String(window.__loads));
+  const f = document.getElementById('f');
+  f.addEventListener('submit', (e) => { e.preventDefault(); window.__record({ type: 'submit', a: f.a.value, b: f.b.value, isTrusted: e.isTrusted }); });
+  for (const t of ['keydown', 'keyup', 'keypress']) document.addEventListener(t, (e) => __ev(e));
+  document.addEventListener('click', (e) => __ev(e));
+  document.getElementById('pd').addEventListener('keydown', (e) => e.preventDefault());
+  const lb = document.getElementById('lb');
+  const opts = [...lb.querySelectorAll('[role=option]')];
+  lb.addEventListener('keydown', (e) => {
+    const i = opts.findIndex((o) => o.id === lb.getAttribute('aria-activedescendant'));
+    const j = e.key === 'ArrowDown' ? Math.min(i + 1, opts.length - 1) : e.key === 'ArrowUp' ? Math.max(i - 1, 0) : i;
+    if (j === i) return;
+    e.preventDefault();
+    opts.forEach((o, k) => o.setAttribute('aria-selected', String(k === j)));
+    lb.setAttribute('aria-activedescendant', opts[j].id);
+  });
+</script>
+</body>
+</html>

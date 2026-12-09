@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Gillie spike: capture and tabs",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "spike-capture@gillie" } },
+  "permissions": ["tabs", "tabGroups", "scripting"],
+  "host_permissions": ["<all_urls>"]
+}

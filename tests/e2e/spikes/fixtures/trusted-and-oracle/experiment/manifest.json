@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Gillie S7 experiment spike",
+  "version": "0.0.1",
+  "browser_specific_settings": { "gecko": { "id": "ffa-spike-experiment@gillie", "strict_min_version": "153.0" } },
+  "permissions": ["tabs", "webNavigation"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "scripts": ["background.js"] },
+  "experiment_apis": {
+    "ffaSpike": {
+      "schema": "schema.json",
+      "parent": { "scopes": ["addon_parent"], "script": "parent.js", "paths": [["ffaSpike"]] }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie approval</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="approve">
+<main id="req" hidden>
+  <div class="bar"><p class="eyebrow"><span class="pulse" aria-hidden="true"></span><span id="kind">Approval needed</span></p><p class="brand"><picture class="logo"><source srcset="mark-dark.svg" media="(prefers-color-scheme: dark)"><img src="mark.svg" alt="" width="16" height="16"></picture><span data-name></span></p></div>
+  <h1 id="title"></h1>
+  <p class="field" id="site" hidden><span class="label">Site</span><code id="origin"></code></p>
+  <p id="frame" class="hint" hidden></p>
+  <p id="protected" class="callout danger" hidden></p>
+  <p class="field"><span class="label">Action</span><code id="action"></code></p>
+  <p class="hint">Tool <code id="tool"></code>, permission <code id="perm"></code></p>
+  <div id="shot" hidden><img id="img" alt="Screenshot of the tab with the click point marked"><div id="mark"></div></div>
+  <div class="buttons">
+    <button type="button" data-d="deny" class="danger">Deny</button>
+    <button type="button" data-d="once" class="primary">Allow once</button>
+    <button type="button" data-d="always" id="always">Always allow on this site</button>
+  </div>
+  <p class="hint" id="left" aria-live="off"></p>
+</main>
+<p id="gone" hidden>This request is no longer waiting for an answer.</p>
+<script src="brand.js"></script>
+<script src="approve.js"></script>
+</body>
+</html>

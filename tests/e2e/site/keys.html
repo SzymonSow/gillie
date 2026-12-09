@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture keys</title>
+<script src="oracle.js"></script>
+</head>
+<body>
+<form id="f">
+  <label for="a">First</label> <input id="a">
+  <label for="b">Second</label> <input id="b">
+  <button>Submit</button>
+</form>
+<script>
+  const f = document.getElementById('f');
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    window.__record({ type: 'submit', a: f.a.value, b: f.b.value, isTrusted: e.isTrusted });
+  });
+  for (const t of ['keydown', 'keypress', 'keyup']) {
+    document.addEventListener(t, (e) => window.__record({ type: t, key: e.key, target: e.target.id, isTrusted: e.isTrusted, ctrl: e.ctrlKey }));
+  }
+  document.addEventListener('input', (e) => window.__record({ type: 'input', target: e.target.id, value: e.target.value, inputType: e.inputType, isTrusted: e.isTrusted }));
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>M5 perf act</title></head>
+<body>
+<main>
+<button id="add" type="button" onclick="document.getElementById('list').append(Object.assign(document.createElement('li'), { textContent: 'Item ' + (++window.__adds) }))">Add item</button>
+<button id="inert" type="button">Inert</button>
+<label>Field <input id="field"></label>
+<ul id="list"></ul>
+</main>
+<script>window.__adds = 0;</script>
+</body>
+</html>

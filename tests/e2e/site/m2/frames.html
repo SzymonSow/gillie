@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 frames fixture</title>
+<script src="../oracle.js"></script>
+<style>iframe { width: 300px; height: 120px; display: block; }</style>
+</head>
+<body>
+<h1>Frames fixture</h1>
+<button type="button" id="top">Top button</button>
+<div id="frames"></div>
+<script>
+  // xo: the second fixture origin, so the cross-origin frames are real cross-origin (out of process) frames
+  const xo = new URLSearchParams(location.search).get('xo');
+  const add = (props) => document.getElementById('frames').append(Object.assign(document.createElement('iframe'), props));
+  add({ title: 'Same frame', src: 'frame-child.html?label=Same' });
+  add({ title: 'Cross frame', src: `${xo}/m2/frame-child.html?label=Cross` });
+  add({ title: 'Srcdoc frame', srcdoc: '<!doctype html><title>srcdoc</title><button type="button">Srcdoc button</button>' });
+  const sandboxed = Object.assign(document.createElement('iframe'), { title: 'Sandboxed frame', srcdoc: '<!doctype html><title>sandboxed</title><button type="button">Sandboxed button</button>' });
+  sandboxed.setAttribute('sandbox', '');
+  document.getElementById('frames').append(sandboxed);
+  add({ title: 'Nest frame', src: `frame-nest.html?xo=${encodeURIComponent(xo)}` });
+  // port 1 is refused (or banned): the frame holds a privileged error page no extension can script
+  add({ title: 'Refused frame', src: 'http://127.0.0.1:1/' });
+  add({ title: 'Pixel frame', src: 'frame-child.html?label=Pixel', style: 'width:0;height:0;border:0' });
+  window.__clicks = 0;
+  document.getElementById('top').addEventListener('click', () => { window.__clicks++; });
+</script>
+</body>
+</html>

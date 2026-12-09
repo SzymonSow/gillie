@@ -40,11 +40,12 @@ Gillie is a Firefox add-on with a small native companion. Together they let [Cla
 <a id="status"></a>
 
 > [!NOTE]
-> **Status: pre-release.** Every planned feature is built. Linux is tested end to end; macOS, Windows, Flatpak and Snap are not tested yet. Still to do: publishing the source code here, signing, and the first listing on [addons.mozilla.org](https://addons.mozilla.org) (AMO). Gillie is **not on AMO yet**. Until it is, you build the add-on from source as described [below](#3-the-add-on). The source code is pushed here before the first release. Until then the install commands below and the links into `docs/` do not work yet. Progress: [docs/MILESTONES.md](docs/MILESTONES.md).
+> **Status: pre-release.** Every planned feature is built. Linux is tested end to end; macOS, Windows, Flatpak and Snap are not tested yet. Still to do: signing and the first listing on [addons.mozilla.org](https://addons.mozilla.org) (AMO). Gillie is **not on AMO yet**. Until it is, you build the add-on from source as described [below](#3-the-add-on). Progress: [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Contents
 
 - [What it does](#what-it-does)
+- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Compatibility](#compatibility)
 - [Installation](#installation)
@@ -62,6 +63,16 @@ Gillie is a Firefox add-on with a small native companion. Together they let [Cla
 - **Uses the Claude in Chrome tool set.** Tool names, parameters and output text follow Claude in Chrome, so existing skills and habits carry over. Of its 23 tools, 17 behave the same and 6 work with limits ([details](docs/TOOLS.md)). Gillie adds `wait_for` and `handle_dialog`.
 - **Stays out of your way.** The agent opens background tabs in its own group, closes them when it is done, and never touches your other tabs.
 - **Asks before it acts.** Each site needs your approval, and password and payment fields ask every time. See [Your browser, your rules](#your-browser-your-rules).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/approve-thumb-dark.png"><img src="docs/screenshots/approve-thumb-light.png" alt="Gillie approval window: the agent wants to click, with a thumbnail of the target" width="260"></picture><br><sub>Approval before a click, with a thumbnail of the target</sub></td>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/approve-protected-dark.png"><img src="docs/screenshots/approve-protected-light.png" alt="Gillie approval window for a password field" width="260"></picture><br><sub>Password fields ask every time</sub></td>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/popup-sessions-dark.png"><img src="docs/screenshots/popup-sessions-light.png" alt="Gillie toolbar popup with sessions, Pause and Stop, permission mode and per-site decisions" width="260"></picture><br><sub>Toolbar popup: sessions, Pause/Stop, per-site decisions</sub></td>
+  </tr>
+</table>
 
 ## How it works
 
@@ -207,7 +218,7 @@ It checks the manifest, the Claude Code registration and the binary, shows the l
 gillie uninstall
 ```
 
-This removes the binary, the manifest, the registry key on Windows and the `claude mcp` entry. Running it again does no harm, though it reports that the `claude mcp` entry is already gone. Then remove the add-on in `about:addons`. If you used the old `ff-agent` codename build, see [upgrading from ff-agent](docs/INSTALL.md#upgrading-from-the-ff-agent-codename-build).
+This removes the binary, the manifest, the registry key on Windows and the `claude mcp` entry. Running it again does no harm, though it reports that the `claude mcp` entry is already gone. On Windows it also deletes saved screenshots, GIFs and logs under `%LOCALAPPDATA%\gillie`, which Windows does not clear at logout. Then remove the add-on in `about:addons`. If you used the old `ff-agent` codename build, see [upgrading from ff-agent](docs/INSTALL.md#upgrading-from-the-ff-agent-codename-build).
 
 ## Connect your MCP client
 
@@ -385,6 +396,7 @@ make flake-gate N=20   # the e2e suite N times in a row
 make xpi-amo           # dist/gillie-amo.xpi (AMO build, reproducible)
 make amo-lint-amo      # addons-linter on the AMO build
 make source-zip        # source archive for the AMO review
+make amo-repro         # rebuild the AMO xpi from the source archive and compare sha256
 ```
 
 To try the companion without an AI agent, run `npx @modelcontextprotocol/inspector target/release/gillie mcp` after `cargo build --release`, then call `tabs_context_mcp` with `{"createIfEmpty": true}`.

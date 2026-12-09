@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture lazy</title>
+<script src="oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; background: rgb(0, 160, 80); }
+  #list li { height: 120px; }
+</style>
+</head>
+<body>
+<p><button id="more">Load more</button> <span id="count">0</span></p>
+<p><label for="filter">Filter</label> <input id="filter"></p>
+<ul id="list"></ul>
+<div id="sentinel">sentinel</div>
+<img id="lazyimg" loading="lazy" width="10" height="10" alt="lazy image">
+<p><button id="bottom">Bottom button</button></p>
+<script>
+  const rec = (type, extra) => window.__record({ type, hidden: document.hidden, active: document.activeElement?.id || null, ...extra });
+  const list = document.getElementById('list');
+  let n = 0;
+  const add = (k, why) => { for (let i = 0; i < k; i++) list.append(Object.assign(document.createElement('li'), { textContent: `Item ${++n}` })); rec('items', { n, why }); };
+  add(20, 'initial');
+  window.__more = 0;
+  document.getElementById('more').addEventListener('click', (e) => {
+    document.getElementById('count').textContent = String(++window.__more);
+    rec('more', { isTrusted: e.isTrusted });
+  });
+  // a visible outcome, so the click resolves at its first counted change instead of the 250 ms no-effect window (INPUT.md §4)
+  document.getElementById('bottom').addEventListener('click', (e) => (e.target.dataset.clicked = '1', rec('bottom', { isTrusted: e.isTrusted, scrollY })));
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (rec('io'), add(10, 'io')))).observe(document.getElementById('sentinel'));
+  const img = document.getElementById('lazyimg');
+  img.addEventListener('load', () => rec('img-load'));
+  img.src = 'spikes/capture-and-tabs/dot.svg?' + Math.random();
+  const filter = document.getElementById('filter');
+  let debounce;
+  filter.addEventListener('input', (e) => {
+    rec('input', { isTrusted: e.isTrusted, value: filter.value });
+    clearTimeout(debounce);
+    debounce = setTimeout(() => rec('debounced', { value: filter.value }), 250);
+  });
+  for (const t of ['focus', 'blur']) filter.addEventListener(t, () => rec(`filter-${t}`));
+  window.__raf = 0;
+  const tick = () => { window.__raf++; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

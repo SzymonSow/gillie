@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 roles fixture</title>
+<script src="../oracle.js"></script>
+<style>
+  body { font: 14px sans-serif; margin: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fav::before { content: "Favourite"; }
+  .tile { cursor: pointer; display: inline-block; padding: 4px; border: 1px solid #888; }
+  #activity { height: 60px; overflow: auto; }
+  #activity p { height: 40px; margin: 0; }
+  #far { margin-top: 3000px; }
+  #cv { content-visibility: auto; }
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Primary">
+    <a href="/m2/find.html">Find page</a>
+    <a href="http://example.invalid/docs?a=1">External docs</a>
+    <a href="javascript:void 0">Script link</a>
+  </nav>
+</header>
+<main>
+  <h1>Roles fixture</h1>
+  <form aria-label="Preferences" onsubmit="return false">
+    <h2>Controls</h2>
+    <button type="button" aria-pressed="true">Bold</button>
+    <button type="button" aria-expanded="false" aria-haspopup="menu">Menu</button>
+    <button type="button" aria-expanded="true">Details</button>
+    <button type="button" disabled>Disabled action</button>
+    <input type="checkbox" id="agree" checked><label for="agree">I agree</label>
+    <input type="checkbox" id="mixed" aria-label="Select all">
+    <div role="radiogroup" aria-label="Size">
+      <label><input type="radio" name="size" checked> 42</label>
+      <label><input type="radio" name="size" disabled> 43</label>
+    </div>
+    <label>Full name <input id="fullname" value="Ada Lovelace" required></label>
+    <input aria-label="Email" aria-invalid="true" value="not-an-email">
+    <input aria-label="Account id" readonly value="A-17">
+    <span id="bl1">Billing</span><span id="bl2" hidden>address</span> <input id="billing" aria-labelledby="bl1 bl2">
+    <label for="pw">Password</label> <input id="pw" type="password" value="hunter2-secret">
+    <input aria-label="One-time code" autocomplete="one-time-code" value="864213">
+    <label for="colour">Colour</label>
+    <select id="colour"><option value="blk" selected>Black</option><option value="wht">White</option><option value="red">Red</option></select>
+    <label for="country">Country</label> <select id="country"></select>
+    <label>Volume <input type="range" min="0" max="100" value="30"></label>
+    <input type="search" aria-label="Site search" placeholder="Search…">
+    <input type="number" aria-label="Quantity" value="2">
+    <input type="color" aria-label="Accent colour" value="#336699">
+    <fieldset disabled>
+      <legend>Shipping</legend>
+      <input aria-label="Street">
+      <button type="button">Ship it</button>
+    </fieldset>
+    <button type="button" class="btn-close"><svg width="16" height="16" aria-hidden="true"><path d="M0 0L16 16"/></svg></button>
+    <button type="button" class="fav"></button>
+    <img alt="Company logo" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+    <div class="tile" id="tile">Open tile</div>
+    <x-toggle tabindex="0">Custom toggle</x-toggle>
+  </form>
+
+  <h2>Data</h2>
+  <table aria-label="People">
+    <tr><th>Name</th><th>Age</th><th>City</th></tr>
+    <tr><td>Alice</td><td>30</td><td>Paris</td></tr>
+    <tr><td>Bob</td><td>41</td><td><a href="/m2/bob.html">Bob page</a></td></tr>
+  </table>
+  <div role="grid" aria-label="Orders" aria-rowcount="5000">
+    <div role="row" aria-rowindex="1"><span role="gridcell">Order 1</span></div>
+    <div role="row" aria-rowindex="2"><span role="gridcell">Order 2</span></div>
+    <div role="row" aria-rowindex="3"><span role="gridcell">Order 3</span></div>
+  </div>
+  <div id="activity" role="region" aria-label="Activity">
+    <p>Event one</p><p>Event two</p><p>Event three</p><p>Event four</p>
+  </div>
+  <ul id="many" aria-label="Many items"></ul>
+
+  <h2>Visibility</h2>
+  <p style="display:none">Gone display none</p>
+  <div style="visibility:hidden">Hidden parent text <span style="visibility:visible">Reshown child</span></div>
+  <p hidden>Gone hidden attr</p>
+  <p aria-hidden="true">Visible but aria hidden</p>
+  <p style="opacity:0">Transparent text</p>
+  <span class="sr-only">Screen reader only</span>
+  <details><summary>More info</summary><p>Details body</p></details>
+  <div inert><button type="button">Inert button</button></div>
+  <iframe title="Pixel frame" width="0" height="0" style="border:0" src="frame-child.html?label=Pixel"></iframe>
+  <section id="far" aria-label="Far section">
+    <h2>Far heading</h2>
+    <button type="button" id="farbtn">Far button</button>
+    <p>Far paragraph</p>
+    <div id="cv"><p>Content visibility text</p></div>
+  </section>
+</main>
+<script>
+  document.getElementById('mixed').indeterminate = true;
+  const country = document.getElementById('country');
+  for (let i = 1; i <= 250; i++) country.add(new Option(`Country ${i}`, `c${i}`, false, i === 7));
+  const many = document.getElementById('many');
+  for (let i = 1; i <= 60; i++) many.append(Object.assign(document.createElement('li'), { textContent: `Item ${i}` }));
+  window.__clicks = {};
+  document.getElementById('tile').onclick = () => { window.__clicks.tile = (window.__clicks.tile ?? 0) + 1; };
+  document.getElementById('farbtn').addEventListener('click', () => { window.__clicks.far = (window.__clicks.far ?? 0) + 1; });
+</script>
+</body>
+</html>

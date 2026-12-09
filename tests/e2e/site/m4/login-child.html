@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m4 login widget</title>
+<script src="../oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; background: #eef; }
+  .abs { position: absolute; left: 20px; margin: 0; box-sizing: border-box; }
+  input.abs { width: 300px; height: 30px; }
+  #user { top: 20px; }
+  #pass { top: 70px; }
+  #signin { top: 120px; width: 120px; height: 30px; }
+</style>
+</head>
+<body>
+<input id="user" class="abs" aria-label="Username" autocomplete="username">
+<input id="pass" class="abs" type="password" aria-label="Password" autocomplete="current-password">
+<button id="signin" class="abs">Sign in</button>
+<script>
+  window.__clicks = 0;
+  document.getElementById('signin').addEventListener('click', (e) => {
+    window.__clicks++;
+    window.__post({ type: 'click', id: 'signin', isTrusted: e.isTrusted });
+  });
+  for (const el of document.querySelectorAll('input')) el.addEventListener('keydown', (e) => window.__record({ type: 'keydown', id: el.id, key: e.key }));
+  window.__values = () => ({ user: document.getElementById('user').value, pass: document.getElementById('pass').value });
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{
+  "manifest_version": 3,
+  "name": "Gillie",
+  "version": "0.1.0",
+  "description": "Lets Claude Code drive this browser through the local Gillie host.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gillie@gillie",
+      "strict_min_version": "153.0"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "tabs",
+    "tabGroups",
+    "webNavigation",
+    "webRequest",
+    "storage",
+    "alarms",
+    "notifications",
+    "downloads"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Gillie",
+    "default_popup": "pages/popup.html",
+    "default_icon": {
+      "16": "icons/toolbar-on-light.svg",
+      "32": "icons/toolbar-on-light.svg"
+    },
+    "theme_icons": [
+      { "light": "icons/toolbar-on-dark.svg", "dark": "icons/toolbar-on-light.svg", "size": 16 },
+      { "light": "icons/toolbar-on-dark.svg", "dark": "icons/toolbar-on-light.svg", "size": 32 }
+    ]
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "shared/chunks.js",
+      "shared/sanitize.js",
+      "shared/capture_math.js",
+      "shared/refs.js",
+      "shared/keys.js",
+      "shared/shape.js",
+      "shared/format.js",
+      "shared/find.js",
+      "shared/effect.js",
+      "shared/batch.js",
+      "shared/policy.js",
+      "background/port.js",
+      "background/dispatch.js",
+      "background/policy.js",
+      "background/approval.js",
+      "background/queue.js",
+      "background/sessions.js",
+      "background/listeners.js",
+      "background/capture.js",
+      "vendor/gifenc.js",
+      "background/upload.js",
+      "background/gif.js",
+      "background/console.js",
+      "background/network.js",
+      "background/dialogs.js",
+      "background/trusted.js",
+      "background/tools.js",
+      "background/batch.js",
+      "background/main.js"
+    ]
+  },
+  "optional_permissions": [
+    "userScripts"
+  ]
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m3 radix-like</title>
+<script src="../oracle.js"></script>
+<style>
+  #css-hover .sub { display: none; }
+  #css-hover:hover .sub { display: block; }
+  [role=menu][hidden] { display: none; }
+  div, button { margin: 8px; }
+  #track { width: 300px; height: 20px; background: #ccc; position: relative; }
+  #thumb { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: 0; background: #333; }
+</style>
+</head>
+<body>
+<button id="trigger" aria-haspopup="menu" aria-expanded="false">Options</button>
+<div role="menu" id="menu" hidden>
+  <div role="menuitem" id="item-edit" tabindex="-1">Edit</div>
+  <div role="menuitem" id="item-delete" tabindex="-1">Delete</div>
+</div>
+<div id="outside">outside area</div>
+<div id="js-hover">JS hover menu<div id="js-sub" hidden>sub</div></div>
+<div id="css-hover">CSS hover menu<div class="sub" id="css-sub">sub</div></div>
+<button id="gate">Trusted gate</button>
+<div id="track"><div id="thumb" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></div></div>
+<script>
+  // Radix DropdownMenu/DismissableLayer/MenuItem handler logic (S12), plus a Slider that captures the pointer unguarded
+  window.__state = { open: false, selected: null, highlighted: null, mousedownAfterPreventedPointerdown: null, triggerFocused: null, jsHoverOpen: false,
+    gate: { trusted: 0, untrusted: 0 }, slider: { capture: null, value: 0 } };
+  const trigger = document.getElementById('trigger');
+  const menu = document.getElementById('menu');
+  let preventedPointerdown = false;
+  const setOpen = (v) => { __state.open = v; menu.hidden = !v; trigger.setAttribute('aria-expanded', String(v)); };
+  trigger.addEventListener('pointerdown', (e) => {
+    preventedPointerdown = false;
+    if (e.button === 0 && e.ctrlKey === false) {
+      const wasOpen = __state.open;
+      setOpen(!wasOpen);
+      if (!wasOpen) { e.preventDefault(); preventedPointerdown = true; }
+    }
+  });
+  trigger.addEventListener('mousedown', () => { if (preventedPointerdown) __state.mousedownAfterPreventedPointerdown = true; });
+  trigger.addEventListener('click', () => { if (__state.mousedownAfterPreventedPointerdown === null) __state.mousedownAfterPreventedPointerdown = false; __state.triggerFocused = document.activeElement === trigger; });
+  document.addEventListener('pointerdown', (e) => {
+    if (__state.open && !menu.contains(e.target) && !trigger.contains(e.target)) setOpen(false);
+  }, true);
+  for (const item of menu.querySelectorAll('[role=menuitem]')) {
+    let down = false;
+    item.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { item.focus(); __state.highlighted = item.id; } });
+    item.addEventListener('pointerdown', () => { down = true; });
+    item.addEventListener('pointerup', (e) => { if (!down) e.currentTarget.click(); });
+    item.addEventListener('click', () => { __state.selected = item.textContent; setOpen(false); down = false; });
+  }
+  document.getElementById('js-hover').addEventListener('pointerenter', () => { document.getElementById('js-sub').hidden = false; __state.jsHoverOpen = true; });
+  document.getElementById('gate').addEventListener('click', (e) => { __state.gate[e.isTrusted ? 'trusted' : 'untrusted']++; });
+  const thumb = document.getElementById('thumb');
+  const track = document.getElementById('track');
+  thumb.addEventListener('pointerdown', (e) => {
+    try { thumb.setPointerCapture(e.pointerId); __state.slider.capture = 'ok'; } catch (err) { __state.slider.capture = err.name; throw err; }
+  });
+  // with capture the moves are retargeted to the thumb even when the pointer leaves it; only then does the value follow
+  thumb.addEventListener('pointermove', (e) => {
+    if (!thumb.hasPointerCapture(e.pointerId)) return;
+    const r = track.getBoundingClientRect();
+    const v = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100);
+    __state.slider.value = v;
+    thumb.setAttribute('aria-valuenow', String(v));
+  });
+  thumb.addEventListener('pointerup', (e) => { if (thumb.hasPointerCapture(e.pointerId)) thumb.releasePointerCapture(e.pointerId); });
+</script>
+</body>
+</html>

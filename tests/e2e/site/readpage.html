@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture read_page</title>
+<script src="oracle.js"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Primary"><a href="/counter.html">Counter page</a></nav>
+</header>
+<main>
+  <h1>Read page fixture</h1>
+  <p>Some paragraph text.</p>
+  <button id="save">Save</button>
+  <label for="q">Query</label> <input id="q" placeholder="Search here">
+  <label><input id="remember" type="checkbox" checked> Remember me</label>
+</main>
+<script>
+  window.__clicks = 0;
+  document.getElementById('save').addEventListener('click', () => { window.__clicks++; });
+</script>
+</body>
+</html>

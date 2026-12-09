@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m3 network</title><script src="../oracle.js"></script></head>
+<body>
+<p>network fixture</p>
+<script>
+  window.__go = async (b, tag, dead) => {
+    const q = `tag=${tag}`;
+    await fetch(`data.json?${q}&token=SECRET123&q=ok`).then((r) => r.text());
+    await new Promise((res) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', `data.json?${q}&api_key=KEY456`);
+      x.onloadend = res;
+      x.send('{"a":1}');
+    });
+    await new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = `../spikes/capture-and-tabs/dot.svg?${q}`; });
+    await fetch(`${b}/m3/data.json?${q}&cross=1`, { mode: 'no-cors' }).catch(() => {});
+    await fetch(`missing.json?${q}`).catch(() => {});
+    await fetch(`${dead}/m3/refused?${q}`).catch(() => {});
+    return true;
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>spike S11</title></head>
+<body>
+<div id="idl">idl</div>
+<div id="attr" onclick="document.body.dataset.clicked = 'attr'">attr</div>
+<div id="listener">listener</div>
+<div id="none">none</div>
+<script>
+  document.getElementById('idl').onclick = function () { document.body.dataset.clicked = 'idl'; };
+  document.getElementById('listener').addEventListener('click', () => {});
+</script>
+</body></html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m4 queue</title>
+<script src="../oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  #field { position: absolute; left: 20px; top: 20px; width: 600px; height: 30px; margin: 0; box-sizing: border-box; }
+  #btn { position: absolute; left: 20px; top: 80px; width: 200px; height: 40px; margin: 0; }
+</style>
+</head>
+<body>
+<input id="field" aria-label="Field">
+<button id="btn">Queue button</button>
+<script>
+  window.__clicks = 0;
+  const field = document.getElementById('field');
+  field.addEventListener('input', (e) => window.__record({ type: 'input', data: e.data }));
+  document.getElementById('btn').addEventListener('click', () => {
+    window.__clicks++;
+    window.__post({ type: 'click', page: location.href });
+  });
+</script>
+</body>
+</html>

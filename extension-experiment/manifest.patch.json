@@ -1,0 +1,10 @@
+{
+  "name": "Gillie (trusted input)",
+  "description": "Lets Claude Code drive this browser through the local Gillie host, with trusted input on FireDragon (needs extensions.experiments.enabled).",
+  "experiment_apis": {
+    "ffTrusted": {
+      "schema": "experiment/schema.json",
+      "parent": { "scopes": ["addon_parent"], "script": "experiment/parent.js", "paths": [["ffTrusted"]] }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>frame child</title>
+</head>
+<body>
+<h2 id="h"></h2>
+<button type="button" id="b"></button>
+<p id="t"></p>
+<script>
+  const label = new URLSearchParams(location.search).get('label') ?? 'Child';
+  document.title = `${label} child`;
+  document.getElementById('h').textContent = `${label} heading`;
+  document.getElementById('b').textContent = `${label} button`;
+  document.getElementById('t').textContent = `${label} text`;
+  window.__clicks = 0;
+  document.getElementById('b').addEventListener('click', () => { window.__clicks++; });
+</script>
+</body>
+</html>

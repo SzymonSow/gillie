@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m4 shop with login frame</title>
+<script src="../oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  #own { position: absolute; left: 460px; top: 20px; width: 160px; height: 40px; margin: 0; }
+  #login { position: absolute; left: 20px; top: 60px; width: 400px; height: 220px; border: 0; margin: 0; }
+</style>
+</head>
+<body>
+<button id="own">Shop button</button>
+<iframe id="login" title="Sign in"></iframe>
+<script>
+  window.__clicks = 0;
+  document.getElementById('own').addEventListener('click', () => { window.__clicks++; });
+  document.getElementById('login').src = new URLSearchParams(location.search).get('child');
+</script>
+</body>
+</html>

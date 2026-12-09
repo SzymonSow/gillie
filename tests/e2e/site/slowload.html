@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture slow load</title>
+</head>
+<body>
+<p>The load event waits for an image delayed by ?img=ms (served by the aux server).</p>
+<script>
+  document.write('<img alt="" src="spikes/capture-and-tabs/dot.svg?delay=' + Number(new URLSearchParams(location.search).get('img') || 0) + '&n=' + Math.random() + '">');
+</script>
+</body>
+</html>

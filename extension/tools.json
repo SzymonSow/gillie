@@ -1,0 +1,1018 @@
+{
+  "instructions": "Gillie drives the user's Firefox through a WebExtension. Work only in tabs of your own session: call tabs_context_mcp first (createIfEmpty: true starts a session group), then open more tabs with tabs_create_mcp. Agent tabs are opened in the background and are never focused, so the page may defer lazy loading and animations. Prefer read_page refs over screenshot coordinates. Input is synthetic on stock Firefox: when a result says [effect: none], try form_input or key \"Enter\" instead of repeating the click.",
+  "tools": [
+    {
+      "name": "tabs_context_mcp",
+      "description": "List the tabs that belong to this session's Gillie tab group, with ids, titles and URLs. Call it before any other browser tool to learn valid tabId values. Set createIfEmpty to true to start a group with one empty background tab when the session has none yet.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "createIfEmpty": {
+            "type": "boolean",
+            "default": false,
+            "description": "Create a tab group with one empty tab if this session has none."
+          }
+        }
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": { "default_ms": 10000, "max_ms": 10000 },
+        "gillie/readonly": { "unless": ["createIfEmpty"] },
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "tabs_create_mcp",
+      "description": "Open a new empty background tab inside this session's tab group and return its tab id. The user's current tab keeps focus.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": { "default_ms": 10000, "max_ms": 10000 },
+        "gillie/readonly": false,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "tabs_close_mcp",
+      "description": "Close a tab of this session's group. A tab the user shared with request_user_tab is released back to the user instead of being closed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": { "type": "integer", "description": "Id of a tab in this session's group." }
+        },
+        "required": ["tabId"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": { "default_ms": 10000, "max_ms": 10000 },
+        "gillie/readonly": false,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "navigate",
+      "description": "Load a URL in a session tab, or go \"back\" / \"forward\" in its history, and wait until the page reaches wait_until (default: the load event). A URL without a scheme gets https://. If loading takes longer than timeout_ms the call still succeeds and reports the URL reached so far.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string", "description": "Target URL, or \"back\" / \"forward\"." },
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab to navigate. Optional for a standalone call (the first tab of the session group is used); required inside browser_batch and for back/forward."
+          },
+          "force": {
+            "type": "boolean",
+            "default": false,
+            "description": "Leave the page even if it registered a beforeunload handler."
+          },
+          "wait_until": {
+            "type": "string",
+            "enum": ["load", "domcontentloaded", "commit"],
+            "default": "load",
+            "description": "Page lifecycle point to wait for."
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "default": 30000,
+            "minimum": 0,
+            "maximum": 120000,
+            "description": "How long to wait for wait_until before returning the current state."
+          }
+        },
+        "required": ["url"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": { "default_ms": 35000, "max_ms": 120000, "arg": "timeout_ms", "grace_ms": 5000 },
+        "gillie/readonly": false,
+        "gillie/permission": "navigate"
+      }
+    },
+    {
+      "name": "read_page",
+      "description": "Return the page as an accessibility outline, one element per line: role \"name\" [ref_N] followed by attributes and state flags. The ref_N ids can be passed to computer, form_input and other tools. Without filter only the part inside the viewport is listed; filter \"interactive\" keeps controls plus their context, filter \"all\" lists the whole document. The first line states the URL, viewport and scope.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": { "type": "integer", "description": "Session tab to read." },
+          "filter": {
+            "type": "string",
+            "enum": ["interactive", "all"],
+            "description": "Omit for the visible part of the page; \"interactive\" for controls with context; \"all\" for the whole document."
+          },
+          "depth": {
+            "type": "integer",
+            "default": 15,
+            "minimum": 1,
+            "description": "Maximum number of emitted nesting levels."
+          },
+          "ref_id": {
+            "type": "string",
+            "description": "Only list the subtree of this element (ref_N or ref_fK_N). Turns off viewport scoping."
+          },
+          "max_chars": {
+            "type": "integer",
+            "default": 50000,
+            "minimum": 1,
+            "maximum": 200000,
+            "description": "Output size limit; longer output is cut at a line boundary with a note."
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["viewport", "page"],
+            "description": "\"page\" lists the whole document for the default and interactive filters. Defaults to viewport, or page when filter is \"all\" or ref_id is set."
+          },
+          "frames": {
+            "type": "boolean",
+            "default": true,
+            "description": "Include the content of iframes, with refs of the form ref_fK_N."
+          }
+        },
+        "required": ["tabId"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 200000,
+        "gillie/timeout": { "default_ms": 15000, "max_ms": 15000 },
+        "gillie/readonly": true,
+        "gillie/permission": "read"
+      }
+    },
+    {
+      "name": "find",
+      "description": "Find elements on the page by a natural-language description of their purpose or text (for example \"search bar\", \"login button\", \"przycisk koszyka\"). Returns up to 20 candidates, best first, with refs usable by computer, form_input and read_page, plus the context each sits in. Matching is lexical (English and Polish role words, diacritics ignored), so when several candidates tie, pick by their context.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "What to look for, in natural language." },
+          "tabId": { "type": "integer", "description": "Session tab to search." },
+          "role": { "type": "string", "description": "Only return elements with this ARIA role, e.g. \"button\" or \"link\"." },
+          "limit": { "type": "integer", "default": 20, "minimum": 1, "maximum": 20, "description": "Maximum number of candidates." }
+        },
+        "required": ["query", "tabId"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": { "default_ms": 15000, "max_ms": 15000 },
+        "gillie/readonly": true,
+        "gillie/permission": "read"
+      }
+    },
+    {
+      "name": "get_page_text",
+      "description": "Extract the readable text of the page, preferring the article or main content over navigation, headers and footers. Returns plain text with headings, lists and table rows kept readable. Long pages are paginated: pass offset to continue where a truncated result stopped.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": { "type": "integer", "description": "Session tab to read." },
+          "max_chars": { "type": "integer", "default": 50000, "minimum": 1, "maximum": 200000, "description": "Maximum number of text characters to return." },
+          "offset": { "type": "integer", "default": 0, "minimum": 0, "description": "Character offset into the page text, for pagination." }
+        },
+        "required": ["tabId"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 200000,
+        "gillie/timeout": { "default_ms": 15000, "max_ms": 15000 },
+        "gillie/readonly": true,
+        "gillie/permission": "read"
+      }
+    },
+    {
+      "name": "computer",
+      "description": "Mouse, keyboard and screenshot actions on a session tab. Coordinates are pixels of the most recent screenshot of that tab, measured from the top-left of the viewport; before the first screenshot they are CSS pixels. A ref from read_page can replace coordinate for clicks, hover and scroll_to. On stock Firefox input events are synthetic: pages that check for trusted events, CSS :hover, popups and clipboard access do not react, and results then carry [effect: none].",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "left_click",
+              "right_click",
+              "double_click",
+              "triple_click",
+              "type",
+              "key",
+              "screenshot",
+              "wait",
+              "scroll",
+              "scroll_to",
+              "left_click_drag",
+              "zoom",
+              "hover"
+            ],
+            "description": "The action to perform."
+          },
+          "tabId": { "type": "integer", "description": "Session tab to act on." },
+          "coordinate": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] in screenshot pixels, for clicks, hover and scroll."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Element ref from read_page (ref_N); used instead of coordinate for clicks and hover, required for scroll_to."
+          },
+          "start_coordinate": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] where left_click_drag starts; coordinate is where it ends."
+          },
+          "text": {
+            "type": "string",
+            "description": "For type: the text to enter. For key: space-separated keys or chords such as \"Enter\", \"ctrl+a\", \"shift+Tab\"."
+          },
+          "modifiers": {
+            "type": "string",
+            "description": "Modifier keys held during a click, joined with +: ctrl, shift, alt, cmd, meta, win."
+          },
+          "repeat": {
+            "type": "integer",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many times key presses its sequence."
+          },
+          "scroll_direction": {
+            "type": "string",
+            "enum": ["up", "down", "left", "right"],
+            "description": "Direction for scroll."
+          },
+          "scroll_amount": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Scroll distance in ticks of 100 pixels."
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Seconds to wait, for the wait action."
+          },
+          "region": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[x0, y0, x1, y1] rectangle in screenshot pixels, for zoom."
+          },
+          "scale": {
+            "type": "number",
+            "default": 1,
+            "minimum": 0.1,
+            "maximum": 1,
+            "description": "Extra downscale factor for screenshot and zoom images."
+          },
+          "save_to_disk": {
+            "type": "boolean",
+            "default": false,
+            "description": "Write the screenshot to a local file and return its path instead of the image."
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "true forces trusted input (fails where unavailable), false forces synthetic input. Omit to choose automatically."
+          }
+        },
+        "required": ["action", "tabId"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 15000,
+          "max_ms": 15000,
+          "by_action": {
+            "screenshot": { "default_ms": 10000, "max_ms": 10000 },
+            "zoom": { "default_ms": 10000, "max_ms": 10000 },
+            "scroll_to": { "default_ms": 10000, "max_ms": 10000 },
+            "scroll": { "default_ms": 10000, "max_ms": 10000 },
+            "hover": { "default_ms": 10000, "max_ms": 10000 },
+            "wait": { "default_ms": 5000, "max_ms": 15000, "arg": "duration", "arg_scale_ms": 1000, "grace_ms": 5000 },
+            "type": { "default_ms": 10000, "max_ms": 120000, "arg": "text", "per_char_ms": 20 },
+            "key": { "default_ms": 10000, "max_ms": 30000, "arg": "repeat", "per_char_ms": 50 }
+          }
+        },
+        "gillie/readonly": { "action_in": ["screenshot", "zoom", "scroll_to", "wait"], "unless": ["save_to_disk"] },
+        "gillie/permission": {
+          "by_action": {
+            "screenshot": "read",
+            "zoom": "read",
+            "scroll_to": "read",
+            "wait": "read",
+            "scroll": "read",
+            "hover": "read",
+            "left_click": "click",
+            "right_click": "click",
+            "double_click": "click",
+            "triple_click": "click",
+            "left_click_drag": "click",
+            "type": "type",
+            "key": "type"
+          }
+        },
+        "gillie/host_hook": "save_to_disk"
+      }
+    },
+    {
+      "name": "form_input",
+      "description": "Set the value of a form control found by read_page: text fields and textareas (string), selects (option value or visible text), checkboxes (boolean), radio buttons, and date, time, number or range inputs (validated against the input type). Fires the input and change events that frameworks such as React listen for.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ref": { "type": "string", "description": "Ref of the form control (ref_N)." },
+          "value": {
+            "type": ["string", "boolean", "number"],
+            "description": "New value: text, option value or label, or a boolean for checkboxes."
+          },
+          "tabId": { "type": "integer", "description": "Session tab holding the control." }
+        },
+        "required": ["ref", "value", "tabId"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": { "default_ms": 15000, "max_ms": 15000 },
+        "gillie/readonly": false,
+        "gillie/permission": "type"
+      }
+    },
+    {
+      "name": "javascript_tool",
+      "description": "Run JavaScript in the page's own context (main world) of a session tab and return the result as pretty JSON; DOM nodes, functions and undefined are described, sensitive-looking keys and tokens are redacted. A single expression returns its value (top-level await allowed); several statements return the value of the last one, and code that uses await across statements must return its value explicitly. Off until the user enables it in the Gillie popup. A strict page Content Security Policy can block it unless the userScripts permission is granted. A timeout abandons the call but cannot stop code that keeps running.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "javascript_exec"
+            ],
+            "description": "Always \"javascript_exec\"."
+          },
+          "text": {
+            "type": "string",
+            "description": "The JavaScript code to run."
+          },
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab to run the code in."
+          }
+        },
+        "required": [
+          "action",
+          "text",
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 60000,
+        "gillie/timeout": {
+          "default_ms": 40000,
+          "max_ms": 40000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "execute_javascript"
+      }
+    },
+    {
+      "name": "read_console_messages",
+      "description": "List console messages, uncaught errors, unhandled promise rejections and CSP violations recorded in a session tab since it joined the session group, oldest first, with time, level, source location and stack. The text comes from the page and may be crafted by it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab whose messages to read."
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Regular expression; only messages that match are listed."
+          },
+          "onlyErrors": {
+            "type": "boolean",
+            "default": false,
+            "description": "List only errors and exceptions."
+          },
+          "clear": {
+            "type": "boolean",
+            "default": false,
+            "description": "Empty the recorded messages after reading them."
+          },
+          "limit": {
+            "type": "integer",
+            "default": 100,
+            "minimum": 1,
+            "description": "Maximum number of messages to list."
+          }
+        },
+        "required": [
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 100000,
+        "gillie/timeout": {
+          "default_ms": 10000,
+          "max_ms": 10000
+        },
+        "gillie/readonly": {
+          "unless": [
+            "clear"
+          ]
+        },
+        "gillie/permission": "read_console_messages"
+      }
+    },
+    {
+      "name": "read_network_requests",
+      "description": "List the HTTP requests a session tab made since it joined the session group: URL, method and status code (or pending). Query values that look like credentials are redacted. Headers and bodies are not recorded.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab whose requests to read."
+          },
+          "urlPattern": {
+            "type": "string",
+            "description": "Only list requests whose URL contains this text."
+          },
+          "clear": {
+            "type": "boolean",
+            "default": false,
+            "description": "Empty the recorded requests after reading them."
+          },
+          "limit": {
+            "type": "integer",
+            "default": 100,
+            "minimum": 1,
+            "description": "Maximum number of requests to list."
+          }
+        },
+        "required": [
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 100000,
+        "gillie/timeout": {
+          "default_ms": 10000,
+          "max_ms": 10000
+        },
+        "gillie/readonly": {
+          "unless": [
+            "clear"
+          ]
+        },
+        "gillie/permission": "read_network_requests"
+      }
+    },
+    {
+      "name": "browser_batch",
+      "description": "Run several tool calls on one session tab in order, in a single round trip. Each item is {name, input} where input is exactly what that tool takes on its own, including the same tabId in every item. Execution stops at the first failing item and reports how many ran. Coordinates in the items refer to the screenshot taken before the batch. file_upload, computer with save_to_disk, and browser selection tools must be called on their own.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Tool name, e.g. \"computer\" or \"navigate\"."
+                },
+                "input": {
+                  "type": "object",
+                  "description": "Arguments for that tool."
+                }
+              },
+              "required": [
+                "name",
+                "input"
+              ]
+            },
+            "description": "The calls to run, in order."
+          }
+        },
+        "required": [
+          "actions"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 200000,
+        "gillie/timeout": {
+          "default_ms": 30000,
+          "max_ms": 300000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "none",
+        "gillie/host_hook": "batch"
+      }
+    },
+    {
+      "name": "resize_window",
+      "description": "Resize the browser window that holds a session tab to an outer size in pixels. Reports the size the window manager actually applied and the resulting viewport, which can differ on tiling or Wayland desktops. Earlier screenshot coordinates no longer apply afterwards.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7680,
+            "description": "Outer window width in pixels."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4320,
+            "description": "Outer window height in pixels."
+          },
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab whose window to resize."
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 10000,
+          "max_ms": 10000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "wait_for",
+      "description": "Wait until one condition holds in a session tab, instead of polling with screenshots: text appears, a CSS selector matches, a ref becomes visible or hidden, a ref disappears, the URL contains a substring or matches /regex/, or the network has been idle for some milliseconds. Give exactly one condition. Returns how long it took and the matching element, or a timeout note.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab to watch."
+          },
+          "text": {
+            "type": "string",
+            "description": "Visible text to wait for."
+          },
+          "selector": {
+            "type": "string",
+            "description": "CSS selector to wait for."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Element ref (ref_N) to wait for, in the given state."
+          },
+          "ref_gone": {
+            "type": "string",
+            "description": "Element ref (ref_N) to wait to be removed."
+          },
+          "url": {
+            "type": "string",
+            "description": "Substring of the tab URL, or a /regex/."
+          },
+          "network_idle_ms": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60000,
+            "description": "Wait until no request started or finished for this many milliseconds."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "hidden",
+              "attached"
+            ],
+            "default": "visible",
+            "description": "For text, selector and ref: wait until the element is visible, hidden, or merely in the document."
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "default": 10000,
+            "minimum": 0,
+            "maximum": 60000,
+            "description": "How long to wait before giving up."
+          }
+        },
+        "required": [
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 12000,
+          "max_ms": 60000,
+          "arg": "timeout_ms",
+          "grace_ms": 2000
+        },
+        "gillie/readonly": true,
+        "gillie/permission": "read"
+      }
+    },
+    {
+      "name": "handle_dialog",
+      "description": "Choose how the page's alert, confirm and prompt dialogs in a session tab are answered: for the next dialog only, or for the rest of the session. Without it alerts are dismissed, confirms are declined and prompts return nothing. Every auto-answered dialog is reported in the next result.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab whose dialogs to answer."
+          },
+          "accept": {
+            "type": "boolean",
+            "description": "true to accept (OK), false to dismiss (Cancel)."
+          },
+          "text": {
+            "type": "string",
+            "description": "Answer for a prompt() dialog."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "next",
+              "session"
+            ],
+            "default": "next",
+            "description": "\"next\" for the next dialog only, \"session\" for all later dialogs."
+          }
+        },
+        "required": [
+          "tabId",
+          "accept"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 5000,
+          "max_ms": 5000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "click"
+      }
+    },
+    {
+      "name": "request_user_tab",
+      "description": "Ask the user to share one of their own tabs with this session. Firefox opens a small Gillie window listing the user's tabs; the tab the user clicks joins this session's group and can then be used like any session tab. Waits up to 120 seconds; if the user does not pick a tab, the call fails with permission_denied.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hint": {
+            "type": "string",
+            "description": "A word or two naming the site the user mentioned, used to pre-filter the list."
+          }
+        }
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 120000,
+          "max_ms": 120000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "list_connected_browsers",
+      "description": "List the Firefox browsers on this computer that have the Gillie extension connected. Each entry has a deviceId to pass to select_browser, a human-readable name and whether this session is using it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 5000,
+          "max_ms": 5000
+        },
+        "gillie/readonly": true,
+        "gillie/permission": "none",
+        "gillie/host_hook": "local"
+      }
+    },
+    {
+      "name": "select_browser",
+      "description": "Route this session's browser tools to one connected browser. The choice is kept for the rest of the session, also when that browser's connection restarts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "description": "deviceId from list_connected_browsers."
+          }
+        },
+        "required": [
+          "deviceId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 5000,
+          "max_ms": 5000
+        },
+        "gillie/readonly": true,
+        "gillie/permission": "none",
+        "gillie/host_hook": "local"
+      }
+    },
+    {
+      "name": "switch_browser",
+      "description": "Switch this session to another connected browser. With a deviceId it works like select_browser. Without one, every connected browser flashes its Gillie toolbar badge and the user confirms in the Gillie popup of the browser to use; waits up to 60 seconds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "description": "deviceId from list_connected_browsers; omit to let the user choose."
+          }
+        }
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 60000,
+          "max_ms": 60000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "none",
+        "gillie/host_hook": "local"
+      }
+    },
+    {
+      "name": "file_upload",
+      "description": "Put local files into a file input (or drop them on a drop zone) of a session tab, without opening the file picker. Paths must be absolute. Credential-like files such as .env, keys and anything under .ssh are refused, and the total size is limited to 10 MB.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Absolute paths of the files to upload."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Element ref from read_page of an <input type=file> or a drop zone."
+          },
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab holding the element."
+          }
+        },
+        "required": [
+          "paths",
+          "ref",
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 30000,
+          "max_ms": 60000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "upload_image",
+        "gillie/host_hook": "file_upload"
+      }
+    },
+    {
+      "name": "upload_image",
+      "description": "Upload a screenshot taken earlier in this session (its ss_ id) to a page: into a file input given by ref, or dropped at a coordinate in screenshot pixels.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "imageId": {
+            "type": "string",
+            "description": "Image id (ss_…) from a recent computer screenshot."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Element ref of a file input or drop target; use this or coordinate."
+          },
+          "coordinate": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] in screenshot pixels where the image is dropped; use this or ref."
+          },
+          "tabId": {
+            "type": "integer",
+            "description": "Session tab to upload to."
+          },
+          "filename": {
+            "type": "string",
+            "default": "image.png",
+            "description": "File name the page sees."
+          }
+        },
+        "required": [
+          "imageId",
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 30000,
+          "max_ms": 30000
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "upload_image"
+      }
+    },
+    {
+      "name": "gif_creator",
+      "description": "Record the session's actions as an animated GIF. start_recording begins capturing a frame for every computer and navigate call in the group, stop_recording ends it, export encodes the GIF (to a local file, to Downloads with download, or dropped onto the page at coordinate) and clear discards the frames. At most 50 frames are kept.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start_recording",
+              "stop_recording",
+              "export",
+              "clear"
+            ],
+            "description": "What to do with the recording."
+          },
+          "tabId": {
+            "type": "integer",
+            "description": "A tab of this session's group; the recording covers the group."
+          },
+          "download": {
+            "type": "boolean",
+            "default": false,
+            "description": "For export: save through Firefox downloads instead of a local temp file."
+          },
+          "coordinate": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "For export: [x, y] in screenshot pixels where the GIF is dropped onto the page."
+          },
+          "filename": {
+            "type": "string",
+            "description": "For export: file name, default recording-<timestamp>.gif."
+          },
+          "options": {
+            "type": "object",
+            "description": "For export: overlays and quality.",
+            "properties": {
+              "showClickIndicators": {
+                "type": "boolean",
+                "default": true,
+                "description": "Draw a circle where clicks landed."
+              },
+              "showDragPaths": {
+                "type": "boolean",
+                "default": true,
+                "description": "Draw the path of drags."
+              },
+              "showActionLabels": {
+                "type": "boolean",
+                "default": true,
+                "description": "Label each frame with its action."
+              },
+              "showProgressBar": {
+                "type": "boolean",
+                "default": true,
+                "description": "Draw a progress bar along the bottom."
+              },
+              "showWatermark": {
+                "type": "boolean",
+                "default": true,
+                "description": "Draw a small Gillie watermark."
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "default": 10,
+                "description": "Encoder quality, 1 (best) to 30 (smallest)."
+              }
+            }
+          }
+        },
+        "required": [
+          "action",
+          "tabId"
+        ]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 10000,
+          "max_ms": 10000,
+          "by_action": {
+            "export": {
+              "default_ms": 60000,
+              "max_ms": 120000
+            }
+          }
+        },
+        "gillie/readonly": false,
+        "gillie/permission": "read",
+        "gillie/host_hook": "gif_export"
+      }
+    },
+    {
+      "name": "shortcuts_list",
+      "description": "List the prompt shortcuts the user saved in the Gillie popup. Each has an id and a command to pass to shortcuts_execute.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 5000,
+          "max_ms": 5000
+        },
+        "gillie/readonly": true,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "shortcuts_execute",
+      "description": "Get the text of one of the user's saved shortcuts, by shortcutId or by command (without the leading /). Nothing runs in the browser: follow the returned instructions yourself.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "shortcutId": {
+            "type": "string",
+            "description": "id from shortcuts_list."
+          },
+          "command": {
+            "type": "string",
+            "description": "Shortcut command without the leading /."
+          }
+        }
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 20000,
+        "gillie/timeout": {
+          "default_ms": 5000,
+          "max_ms": 5000
+        },
+        "gillie/readonly": true,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "__noop",
+      "description": "Diagnostic round trip through the browser extension. Does nothing and returns \"noop\". Available only in development installs.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 1000,
+        "gillie/timeout": { "default_ms": 5000, "max_ms": 5000 },
+        "gillie/readonly": true,
+        "gillie/permission": "none"
+      }
+    },
+    {
+      "name": "_ax_probe",
+      "description": "Test-only accessibility probe: the role and accessible name of the element matched by each CSS selector, as a JSON array. Available only in development installs started by the test harness.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tabId": { "type": "integer", "description": "Session tab to probe." },
+          "selectors": { "type": "array", "items": { "type": "string" }, "description": "CSS selectors, one element each." },
+          "waits": { "type": "boolean", "description": "Instead, return {waits: N}, the number of wait_for observers armed in the top frame." }
+        },
+        "required": ["tabId", "selectors"]
+      },
+      "_meta": {
+        "anthropic/maxResultSizeChars": 200000,
+        "gillie/timeout": { "default_ms": 15000, "max_ms": 15000 },
+        "gillie/readonly": true,
+        "gillie/permission": "read"
+      }
+    }
+  ]
+}

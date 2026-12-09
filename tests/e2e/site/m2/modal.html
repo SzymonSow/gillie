@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 modal fixture</title>
+<script src="../oracle.js"></script>
+</head>
+<body>
+<main>
+  <h1>Behind heading</h1>
+  <button type="button">Behind button</button>
+</main>
+<dialog id="dlg" aria-label="Confirm delete">
+  <p>Really delete?</p>
+  <button type="button">Delete</button>
+  <button type="button">Cancel</button>
+</dialog>
+<div id="soft" role="dialog" aria-modal="true" aria-label="Soft modal" hidden>
+  <button type="button">Soft close</button>
+</div>
+<!-- stacked modals: every showModal() dialog matches :modal; the lower ones are inert behind the top one -->
+<dialog id="lower" aria-label="Lower">
+  <button type="button">Lower button</button>
+  <div role="listbox" aria-label="Lower list" aria-owns="outside"></div>
+</dialog>
+<dialog id="upper" aria-label="Upper"><button type="button">Upper button</button></dialog>
+<div id="shost"></div>
+<div><div role="option" id="outside">Outside option</div></div>
+<script>
+  const root = document.getElementById('shost').attachShadow({ mode: 'closed' });
+  root.innerHTML = '<dialog id="sd" aria-label="Shadow top"><button type="button">Shadow top button</button></dialog>';
+  window.__shadowModal = (on) => (on ? root.getElementById('sd').showModal() : root.getElementById('sd').close());
+</script>
+</body>
+</html>

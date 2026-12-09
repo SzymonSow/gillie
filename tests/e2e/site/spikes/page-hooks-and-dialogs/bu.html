@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>S8 beforeunload</title><style>body { margin: 0; min-height: 100vh; }</style></head>
+<body>
+<p>beforeunload fixture</p>
+<script>
+  const via = new URLSearchParams(location.search).get('via');
+  const block = (e) => { e.preventDefault(); e.returnValue = 'stay'; };
+  window.__bu = { via, armed: false };
+  if (via === 'listener') addEventListener('beforeunload', block);
+  if (via === 'capture') addEventListener('beforeunload', block, true);
+  if (via === 'property') window.onbeforeunload = () => 'stay';
+  if (via === 'attribute') document.body.setAttribute('onbeforeunload', "return 'stay'");
+  window.__bu.arm = () => { if (via === 'late') addEventListener('beforeunload', block); __bu.armed = true; };
+</script>
+</body>
+</html>

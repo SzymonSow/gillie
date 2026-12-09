@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture forms</title>
+<script src="oracle.js"></script>
+</head>
+<body>
+<form id="f">
+  <p><label for="text">Text</label> <input id="text" type="text" value="old"></p>
+  <p><label for="search">Search</label> <input id="search" type="search"></p>
+  <p><label for="email">Email</label> <input id="email" type="email"></p>
+  <p><label for="url">Website</label> <input id="url" type="url"></p>
+  <p><label for="tel">Phone</label> <input id="tel" type="tel"></p>
+  <p><label for="number">Number</label> <input id="number" type="number" value="1"></p>
+  <p><label for="range">Range</label> <input id="range" type="range" min="0" max="10" value="5"></p>
+  <p><label for="date">Date</label> <input id="date" type="date"></p>
+  <p><label for="time">Time</label> <input id="time" type="time"></p>
+  <p><label for="dtl">Local time</label> <input id="dtl" type="datetime-local"></p>
+  <p><label for="month">Month</label> <input id="month" type="month"></p>
+  <p><label for="week">Week</label> <input id="week" type="week"></p>
+  <p><label for="color">Colour</label> <input id="color" type="color" value="#000000"></p>
+  <p><label for="ta">Notes</label> <textarea id="ta">old notes</textarea></p>
+  <p><label><input id="cb" type="checkbox"> Agree</label></p>
+  <fieldset>
+    <legend>Size</legend>
+    <label><input id="r1" type="radio" name="size" value="s" checked> Small</label>
+    <label><input id="r2" type="radio" name="size" value="l"> Large</label>
+  </fieldset>
+  <p><label for="sel">Fruit</label>
+    <select id="sel"><option value="a">Apple</option><option value="b">Banana</option><option value="c">Cherry</option></select></p>
+  <p><label for="many">Many</label> <select id="many"></select></p>
+  <fieldset disabled><p><label for="dis">Disabled field</label> <input id="dis"></p></fieldset>
+  <p><label for="pw">Password</label> <input id="pw" type="password"></p>
+  <p><label for="ro">Fixed</label> <input id="ro" readonly value="fixed"></p>
+  <p><label for="offnum">Off number</label> <input id="offnum" type="number" disabled value="1"></p>
+  <p><label for="offsel">Off select</label> <select id="offsel" disabled><option value="a">A</option><option value="b">B</option></select></p>
+  <p><label><input id="offcb" type="checkbox" disabled> Off box</label></p>
+  <p><label for="short">Short</label> <input id="short" maxlength="3"></p>
+</form>
+<script>
+  const many = document.getElementById('many');
+  for (let i = 0; i < 250; i++) many.add(new Option(`Option ${i}`, `o${i}`));
+  window.__events = {};
+  for (const t of ['input', 'change']) {
+    document.addEventListener(t, (e) => {
+      (window.__events[e.target.id] ??= []).push({ type: t, isTrusted: e.isTrusted });
+    });
+  }
+  window.__values = () => Object.fromEntries([...document.querySelectorAll('input, textarea, select')].map((el) => [el.id, el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value]));
+</script>
+</body>
+</html>

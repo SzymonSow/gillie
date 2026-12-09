@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 refs fixture</title>
+<script src="../oracle.js"></script>
+<style>
+  #banner { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); }
+  iframe { width: 300px; height: 100px; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Refs fixture</h1>
+  <div id="churn"><p>Tick 0</p></div>
+  <section aria-label="Stable">
+    <button type="button" data-id="keep">Keep me</button>
+    <input aria-label="Keep field">
+  </section>
+  <div id="rerender"><button type="button" data-id="rerender-1">Re-rendered</button></div>
+  <div id="twin"><button type="button" data-id="twin-1">Twin</button></div>
+  <div id="gone"><button type="button" data-id="gone">Vanishing</button></div>
+  <ul aria-label="Inbox">
+    <li><button type="button" data-id="row-1">Message A</button></li>
+    <li><button type="button" data-id="row-2">Message B</button></li>
+    <li><iframe name="adframe" srcdoc="<p>Ad</p>"></iframe></li>
+  </ul>
+  <button type="button" id="play" data-id="play">Play</button>
+  <button type="button" data-id="covered">Covered action</button>
+  <iframe title="Inner frame" src="frame-child.html?label=Inner"></iframe>
+</main>
+<div id="banner" role="dialog" aria-label="Cookies" hidden><button type="button" data-id="accept">Accept cookies</button></div>
+<script>
+  window.__hits = [];
+  document.addEventListener('click', (e) => { const id = e.target.closest?.('[data-id]')?.dataset.id; if (id) window.__hits.push(id); });
+  let tick = 0;
+  const btn = (id, text) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
+    b.dataset.id = id;
+    return b;
+  };
+  // unrelated churn: new nodes before and after the stable section, the way a ticking widget re-renders
+  window.__churn = () => {
+    tick++;
+    document.getElementById('churn').replaceChildren(
+      Object.assign(document.createElement('p'), { textContent: `Tick ${tick}` }),
+      btn(`churn-${tick}`, `Churn ${tick}`),
+    );
+    document.querySelector('main').prepend(Object.assign(document.createElement('p'), { textContent: `Prepended ${tick}` }));
+  };
+  window.__rerender = () => document.getElementById('rerender').replaceChildren(btn('rerender-2', 'Re-rendered'));
+  window.__dupe = () => document.getElementById('twin').replaceChildren(btn('twin-2', 'Twin'), btn('twin-3', 'Twin'));
+  window.__remove = () => document.getElementById('gone').replaceChildren();
+  window.__recycle = () => { document.querySelector('[data-id="row-1"]').textContent = 'Message Z'; };
+  window.__toggle = () => { document.getElementById('play').textContent = 'Pause'; };
+  window.__cover = (on) => { document.getElementById('banner').hidden = !on; };
+</script>
+</body>
+</html>

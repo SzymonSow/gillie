@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m3 frame</title><script src="../oracle.js"></script><style>body { margin: 0; } #fb { width: 200px; height: 100px; }</style></head>
+<body>
+<button id="fb">Frame button</button>
+<script>
+  document.getElementById('fb').addEventListener('click', (e) => window.__post({ type: 'frame-click', x: e.clientX, y: e.clientY, isTrusted: e.isTrusted, origin: location.origin }));
+</script>
+</body>
+</html>

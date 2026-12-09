@@ -1,0 +1,34 @@
+# http://127.0.0.1:8000/ax.html | "AX probe" | viewport 1014x652 @ 0,0 of 2651 | scope: viewport; filter:"all" or scope:"page" for whole page
+banner [ref_1]
+ navigation "Primary" [ref_2]
+  link "Home" [ref_3] href="/x"
+  link "JS" [ref_4]
+ button "cart" [ref_5]
+ button "Close" [ref_7]
+ button [ref_8] [hint=icon]
+main [ref_9]
+ heading "Main title" [ref_10] [level=1]
+ heading "Level four" [ref_11] [level=4]
+ link "link" [ref_13] href="https://other.example/page"
+ button "In contents" [ref_14]
+ button "More info" [ref_16] [collapsed]
+ generic [ref_17] "Pointer div"
+ generic [ref_18] "IDL onclick div"
+ group "Shipping" [ref_19]
+  textbox "Street" [ref_20] [disabled]
+ textbox "Password" [ref_21] type="password" [value redacted]
+ textbox "Card" [ref_22] [value redacted]
+ combobox "Colour" [ref_23] value="Green"
+  option "Red" value="r"
+  option "Green" (selected) value="g"
+ slider "Volume" [ref_24] value="30 percent"
+ checkbox "All" [ref_25] [checked=mixed]
+ button "Bold" [ref_26] [pressed]
+ button "Menu" [ref_27] [collapsed] [haspopup=menu]
+ textbox "Email" [ref_28] value="x@" [required] [invalid]
+ table "Orders" [ref_29]
+  row "1 | Shoe | Edit" [ref_36]
+   button "Edit" [ref_40]
+ grid "Big" [ref_45] [rows=5000]
+  row "r1" [ref_46]
+   gridcell "r1" [ref_47]

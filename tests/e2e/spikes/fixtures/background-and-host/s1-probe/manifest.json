@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Gillie S1 probe",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "s1-probe@gillie" } },
+  "permissions": ["nativeMessaging", "alarms"],
+  "background": { "scripts": ["background.js"] }
+}

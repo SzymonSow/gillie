@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m4 secure</title>
+<script src="../oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  .abs { position: absolute; margin: 0; box-sizing: border-box; }
+  #btn { left: 20px; top: 20px; width: 200px; height: 40px; }
+  input.abs { left: 20px; width: 300px; height: 30px; }
+  #name { top: 80px; }
+  #pw { top: 130px; }
+  #otp { top: 180px; }
+  #cc { top: 230px; }
+</style>
+</head>
+<body>
+<button id="btn" class="abs">Secure button</button>
+<input id="name" class="abs" aria-label="Name">
+<input id="pw" class="abs" type="password" aria-label="Password">
+<input id="otp" class="abs" autocomplete="one-time-code" aria-label="Code">
+<input id="cc" class="abs" autocomplete="cc-number" aria-label="Card number">
+<script>
+  window.__clicks = 0;
+  document.getElementById('btn').addEventListener('click', (e) => {
+    window.__clicks++;
+    window.__post({ type: 'click', page: location.href, isTrusted: e.isTrusted });
+  });
+  for (const el of document.querySelectorAll('input')) {
+    for (const t of ['keydown', 'input']) el.addEventListener(t, (e) => window.__record({ type: t, id: el.id, key: e.key }));
+  }
+  window.__values = () => Object.fromEntries([...document.querySelectorAll('input')].map((el) => [el.id, el.value]));
+</script>
+</body>
+</html>

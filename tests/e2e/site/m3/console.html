@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="img-src 'self'">
+<title>Gillie m3 console</title>
+<script>
+  console.log('m3:head-1 log');
+  console.info('m3:head-2 info');
+  console.warn('m3:head-3 warn');
+  console.error('m3:head-4 error');
+  console.debug('m3:head-5 debug');
+</script>
+<script src="../oracle.js"></script>
+<script>console.log('m3:head-6 after oracle', { n: 6 });</script>
+</head>
+<body>
+<button id="emit">Emit</button>
+<button id="csp">Violate CSP</button>
+<script>
+  console.log('m3:body-7 inline');
+  document.addEventListener('DOMContentLoaded', () => console.log('m3:dcl-8'));
+  addEventListener('load', () => console.log('m3:load-9'));
+  document.getElementById('emit').addEventListener('click', () => {
+    console.log('m3:click-log');
+    Promise.reject(new Error('m3:rejected'));
+    throw new Error('m3:thrown');
+  });
+  document.getElementById('csp').addEventListener('click', () => {
+    const b = new URLSearchParams(location.search).get('b') ?? 'http://localhost:1';
+    document.body.append(Object.assign(new Image(), { src: `${b}/m3/blocked.svg?csp` }));
+  });
+</script>
+</body>
+</html>

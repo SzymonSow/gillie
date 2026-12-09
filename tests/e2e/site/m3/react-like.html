@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gillie m3 react-like</title><script src="../oracle.js"></script></head>
+<body>
+<label>Name <input id="name"></label>
+<label>Upper <input id="upper"></label>
+<script>
+  // React's controlled input: an instance-level value tracker plus root-delegated input handling (S12)
+  window.__state = {};
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function controlled(input, transform) {
+    const s = (__state[input.id] = { state: '', dom: '', changes: 0, inputTrusted: null });
+    let tracked = '';
+    Object.defineProperty(input, 'value', {
+      configurable: true,
+      get() { return desc.get.call(this); },
+      set(v) { tracked = String(v); desc.set.call(this, v); },
+    });
+    const onEvent = (e) => {
+      if (e.target !== input) return;
+      if (e.type === 'input') s.inputTrusted = e.isTrusted;
+      const cur = desc.get.call(input);
+      if (cur !== tracked) { tracked = cur; s.state = transform(cur); s.changes++; }
+      if (desc.get.call(input) !== s.state) input.value = s.state;
+      s.dom = desc.get.call(input);
+    };
+    document.addEventListener('input', onEvent);
+    document.addEventListener('change', onEvent);
+  }
+  controlled(document.getElementById('name'), (v) => v);
+  controlled(document.getElementById('upper'), (v) => v.toUpperCase());
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m4 upload</title>
+<script src="../oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  .abs { position: absolute; left: 20px; margin: 0; box-sizing: border-box; }
+  #file { top: 20px; width: 300px; height: 30px; }
+  #drop { top: 100px; width: 300px; height: 150px; background: #cdf; }
+  #text { top: 280px; width: 300px; height: 30px; }
+  #btn { top: 330px; width: 200px; height: 40px; }
+</style>
+</head>
+<body>
+<input id="file" class="abs" type="file" multiple aria-label="Upload files">
+<div id="drop" class="abs" role="button" tabindex="0" aria-label="Drop zone">Drop files here</div>
+<input id="text" class="abs" aria-label="Plain text">
+<button id="btn" class="abs">Upload page button</button>
+<script>
+  window.__files = [];
+  window.__events = [];
+  window.__clicks = 0;
+  document.getElementById('btn').addEventListener('click', () => { window.__clicks++; });
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // the page itself reads and hashes the File bytes it received: the oracle for what was delivered
+  async function record(src, files, e) {
+    for (const f of [...files]) {
+      const buf = await f.arrayBuffer();
+      let img = null;
+      if (f.type.startsWith('image/')) {
+        try { const b = await createImageBitmap(f); img = { w: b.width, h: b.height }; } catch { img = 'undecodable'; }
+      }
+      window.__files.push({ src, name: f.name, size: f.size, bytes: buf.byteLength, type: f.type, sha256: hex(await crypto.subtle.digest('SHA-256', buf)), img, isTrusted: e.isTrusted });
+    }
+  }
+  const file = document.getElementById('file');
+  const drop = document.getElementById('drop');
+  file.addEventListener('input', () => window.__events.push('input'));
+  file.addEventListener('change', (e) => { window.__events.push('change'); record('input', file.files, e); });
+  for (const t of ['dragenter', 'dragover']) drop.addEventListener(t, (e) => { e.preventDefault(); window.__events.push(t); });
+  drop.addEventListener('drop', (e) => { e.preventDefault(); window.__events.push('drop'); record('drop', e.dataTransfer.files, e); });
+</script>
+</body>
+</html>

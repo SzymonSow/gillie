@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Gillie m5 trusted</title><script src="../../oracle.js"></script>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  #btn { position: absolute; left: 20px; top: 20px; width: 160px; height: 40px; }
+  #hov { position: absolute; left: 220px; top: 20px; width: 120px; height: 40px; background: rgb(200, 200, 200); }
+  #hov:hover { background: rgb(0, 128, 0); }
+  #inp { position: absolute; left: 20px; top: 90px; width: 200px; }
+  #pw { position: absolute; left: 260px; top: 90px; width: 120px; }
+  #track { position: absolute; left: 20px; top: 150px; width: 320px; height: 20px; background: #ddd; }
+  #thumb { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: #333; touch-action: none; }
+  #fr { position: absolute; left: 20px; top: 200px; width: 300px; height: 150px; border: 0; }
+</style>
+</head>
+<body>
+<button id="btn">Trusted button</button>
+<div id="hov">Hover me</div>
+<input id="inp" aria-label="Name">
+<input id="pw" type="password" aria-label="Password">
+<div id="track"><div id="thumb"></div></div>
+<iframe id="fr" title="frame"></iframe>
+<script>
+  const log = (e) => window.__record({ type: e.type, id: e.target?.id || e.target?.nodeName || null, isTrusted: e.isTrusted, key: e.key, detail: e.detail });
+  for (const t of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick']) document.getElementById('btn').addEventListener(t, log);
+  for (const id of ['inp', 'pw']) for (const t of ['keydown', 'input']) document.getElementById(id).addEventListener(t, log);
+  // a slider that, like isTrusted-checking widgets, moves only for trusted pointer input
+  const thumb = document.getElementById('thumb');
+  let drag = null;
+  thumb.addEventListener('pointerdown', (e) => { if (e.isTrusted) drag = { x0: e.clientX, left: thumb.offsetLeft }; });
+  addEventListener('pointermove', (e) => { if (drag && e.isTrusted && e.buttons === 1) thumb.style.left = `${Math.max(0, Math.min(300, drag.left + e.clientX - drag.x0))}px`; });
+  addEventListener('pointerup', () => { drag = null; });
+  const fr = document.getElementById('fr');
+  fr.onload = () => { window.__frameLoaded = true; };
+  fr.src = new URLSearchParams(location.search).get('frame') || 'about:blank';
+</script>
+</body>
+</html>

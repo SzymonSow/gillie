@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie fixture user tab</title>
+<script src="oracle.js"></script>
+</head>
+<body>
+<p>The user's own tab. Agent work must never focus, hide or blur it.</p>
+<script>
+  addEventListener('focus', () => window.__record({ type: 'focus' }));
+  addEventListener('blur', () => window.__record({ type: 'blur' }));
+  document.addEventListener('visibilitychange', () => window.__record({ type: 'visibility', state: document.visibilityState }));
+  window.__state = () => ({ hasFocus: document.hasFocus(), visibility: document.visibilityState, events: window.__log.map((e) => e.type) });
+</script>
+</body>
+</html>

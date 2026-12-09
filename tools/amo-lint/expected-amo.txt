@@ -1,0 +1,9 @@
+ANDROID_INCOMPATIBLE_API background/tools.js
+ANDROID_INCOMPATIBLE_API background/tools.js
+DANGEROUS_EVAL background/tools.js
+DANGEROUS_EVAL background/tools.js
+INCOMPATIBLE_API background/tools.js
+INCOMPATIBLE_API background/tools.js
+KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION manifest.json
+UNSAFE_VAR_ASSIGNMENT vendor/Readability.js
+UNSAFE_VAR_ASSIGNMENT vendor/Readability.js

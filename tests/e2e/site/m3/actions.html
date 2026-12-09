@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie m3 actions</title>
+<script src="../oracle.js"></script>
+<script src="ev.js"></script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px sans-serif; width: 3000px; }
+  .abs { position: absolute; margin: 0; }
+  #btn { left: 20px; top: 20px; width: 160px; height: 40px; }
+  #para-box { left: 20px; top: 80px; width: 400px; }
+  #para { margin: 0; }
+  #field { left: 20px; top: 140px; width: 300px; }
+  #hover { left: 220px; top: 20px; width: 160px; height: 40px; background: #ddd; }
+  #drag-src { left: 20px; top: 200px; width: 100px; height: 50px; background: #ccf; }
+  #drop-zone { left: 300px; top: 200px; width: 150px; height: 80px; background: #cfc; }
+  #pad { left: 20px; top: 320px; width: 400px; height: 100px; background: #eee; touch-action: none; }
+  #scroller { left: 500px; top: 20px; width: 200px; height: 150px; overflow: auto; }
+  #scroller div { height: 2000px; }
+  #swatch { left: 500px; top: 200px; width: 100px; height: 100px; background: rgb(200, 30, 30); }
+  #frame { left: 500px; top: 330px; width: 200px; height: 100px; border: 0; }
+  #mods { left: 220px; top: 140px; width: 160px; height: 30px; }
+  #opener { left: 400px; top: 140px; width: 90px; height: 30px; }
+  #spacer { height: 3000px; }
+</style>
+</head>
+<body>
+<button id="btn" class="abs">Action button</button>
+<div id="para-box" class="abs"><p id="para">Triple click selects this whole paragraph.</p></div>
+<input id="field" class="abs" aria-label="Field" value="select all of this">
+<div id="hover" class="abs">Hover zone <span id="hover-sub" hidden>hover menu open</span></div>
+<div id="drag-src" class="abs" draggable="true">drag me</div>
+<div id="drop-zone" class="abs">drop here</div>
+<div id="pad" class="abs">pointer pad</div>
+<div id="scroller" class="abs" tabindex="0" aria-label="Scroller"><div>inner content</div></div>
+<div id="swatch" class="abs"></div>
+<iframe id="frame" class="abs" title="Cross-origin frame"></iframe>
+<button id="mods" class="abs">Modifier button</button>
+<button id="opener" class="abs">Open tab</button>
+<div id="spacer"></div>
+<button id="far">Far target</button>
+<!-- room below #far, or the document ends before it can be centred -->
+<div style="height: 1500px"></div>
+<script>
+  const b = new URLSearchParams(location.search).get('b');
+  if (b) document.getElementById('frame').src = `${b}/m3/frame.html`;
+  window.__clicks = 0;
+  const btn = document.getElementById('btn');
+  for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'auxclick']) {
+    for (const el of [btn, document.getElementById('para'), document.getElementById('field'), document.getElementById('mods'), document.getElementById('far')]) el.addEventListener(t, (e) => __ev(e));
+  }
+  btn.addEventListener('click', () => window.__clicks++);
+  const hover = document.getElementById('hover');
+  for (const t of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove', 'pointerdown', 'mousedown', 'click']) hover.addEventListener(t, (e) => __ev(e, { id: 'hover' }));
+  hover.addEventListener('pointerenter', () => { document.getElementById('hover-sub').hidden = false; });
+  const src = document.getElementById('drag-src');
+  const zone = document.getElementById('drop-zone');
+  window.__dnd = { dropped: null, html5: [] };
+  for (const t of ['dragstart', 'dragend']) src.addEventListener(t, (e) => __dnd.html5.push(t));
+  for (const t of ['dragenter', 'dragover', 'drop']) zone.addEventListener(t, (e) => __dnd.html5.push(t));
+  src.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'payload'));
+  zone.addEventListener('dragover', (e) => e.preventDefault());
+  zone.addEventListener('drop', (e) => { e.preventDefault(); __dnd.dropped = e.dataTransfer.getData('text/plain'); });
+  const pad = document.getElementById('pad');
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup']) pad.addEventListener(t, (e) => __ev(e, { id: 'pad', pt: performance.now() }));
+  document.getElementById('opener').addEventListener('click', () => window.__record({ type: 'open', opened: !!window.open('../index.html?from=m3') }));
+</script>
+</body>
+</html>

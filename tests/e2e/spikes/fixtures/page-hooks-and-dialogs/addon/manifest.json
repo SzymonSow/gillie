@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Gillie spike: page hooks and dialogs",
+  "version": "0.0.1",
+  "browser_specific_settings": { "gecko": { "id": "spike-hooks@gillie.test" } },
+  "permissions": ["scripting", "webNavigation", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [{
+    "matches": ["*://127.0.0.1/spikes/page-hooks-and-dialogs/*", "*://localhost/spikes/page-hooks-and-dialogs/*"],
+    "js": ["l0.js"],
+    "run_at": "document_idle"
+  }]
+}

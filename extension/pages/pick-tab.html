@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gillie: share a tab</title>
+<link rel="stylesheet" href="ui.css">
+<!-- the body stays empty until the tab list has arrived, so a loaded page always shows the list -->
+<template id="ui">
+  <div class="bar"><p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Share a tab</p><p class="brand"><picture class="logo"><source srcset="mark-dark.svg" media="(prefers-color-scheme: dark)"><img src="mark.svg" alt="" width="16" height="16"></picture><span data-name></span></p></div>
+  <h1>Claude asks to use one of your tabs</h1>
+  <p class="hint">Click the tab to share. Claude can then read and act in it until its session ends; Claude never closes it.</p>
+  <input type="search" id="filter" autocomplete="off" aria-label="Filter tabs" placeholder="Filter by title or address">
+  <p id="empty" class="hint" hidden>No matching tabs. Private windows, browser pages and tabs Claude already uses are not listed.</p>
+  <ul id="tabs"></ul>
+  <p><button type="button" id="deny" class="danger">Don't share a tab</button></p>
+</template>
+<script src="brand.js" defer></script>
+<script src="pick-tab.js" defer></script>
+</head>
+<body class="pick">
+</body>
+</html>
