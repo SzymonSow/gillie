@@ -149,12 +149,12 @@ fn install_dry_run_prints_manifest_under_home_and_writes_nothing() {
     let out = String::from_utf8(o.stdout).unwrap();
     let (path, json) = out.split_once('\n').unwrap();
     let home = root.path().join("home");
-    assert_eq!(
-        path,
-        home.join(".mozilla/native-messaging-hosts/gillie.json")
-            .to_str()
-            .unwrap()
-    );
+    let nmh = if cfg!(target_os = "macos") {
+        "Library/Application Support/Mozilla/NativeMessagingHosts/gillie.json"
+    } else {
+        ".mozilla/native-messaging-hosts/gillie.json"
+    };
+    assert_eq!(path, home.join(nmh).to_str().unwrap());
     let m: serde_json::Value = serde_json::from_str(json).unwrap();
     assert_eq!(m["name"], "gillie");
     assert_eq!(
@@ -207,9 +207,13 @@ fn relative_env_roots_are_ignored() {
     let status = fake_ext::wait_timeout(&mut child, Duration::from_secs(5)).expect("exits");
     assert_eq!(status.code(), Some(0));
     let err = String::from_utf8(child.wait_with_output().unwrap().stderr).unwrap();
-    let fallback = root
-        .path()
-        .join(format!("tmp/gillie-{}", unsafe { libc::getuid() }));
+    // macOS: the per-user TMPDIR is already private, so the runtime dir carries no uid (src/ipc.rs)
+    let fallback = if cfg!(target_os = "macos") {
+        root.path().join("tmp/gillie")
+    } else {
+        root.path()
+            .join(format!("tmp/gillie-{}", unsafe { libc::getuid() }))
+    };
     assert!(
         err.contains(&format!("runtime={}\n", fallback.display())),
         "{err}"

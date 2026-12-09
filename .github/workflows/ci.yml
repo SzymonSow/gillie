@@ -32,7 +32,10 @@ jobs:
       - run: make test-js
       # Ubuntu 24.04 AppArmor blocks unprivileged user namespaces; the e2e guard (unshare) and Firefox's sandbox both need them
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # shared runners read 5k-20k element pages about 2.1x slower than the §8 targets; 3x keeps a real regression visible
       - run: make test-e2e-firefox
+        env:
+          GILLIE_PERF_FACTOR: 3
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

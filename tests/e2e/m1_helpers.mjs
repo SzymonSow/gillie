@@ -12,7 +12,8 @@ const SITE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'site');
 const INSPECTOR_ID = 'm1-inspector@gillie';
 // pinned so BiDi can open the inspector page; the add-on id alone does not give the moz-extension host
 const INSPECTOR_UUID = '2d7c9a41-0b6e-4f3a-8c15-9e4b7d2a6f10';
-export const CI = 2;
+// timing asserts allow this multiple of the ARCHITECTURE.md §8 targets; shared CI runners set GILLIE_PERF_FACTOR higher
+export const CI = Number(process.env.GILLIE_PERF_FACTOR) || 2;
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
