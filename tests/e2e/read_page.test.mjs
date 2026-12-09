@@ -314,7 +314,8 @@ test('the recorded unit fixture still matches the live collector (golden ax.all.
   }, 'both child frames and their grandchildren');
   const norm = (s) => {
     const ks = new Map();
-    return s.replace(/^# \S+ \|/, '# URL |').replace(/viewport \d+x\d+/, 'viewport WxH').replace(/ref_f(\d+)_/g, (_, k) => `ref_f${ks.get(k) ?? ks.set(k, ks.size + 1).get(k)}_`);
+    // the document height depends on the fonts installed, like the viewport size
+    return s.replace(/^# \S+ \|/, '# URL |').replace(/viewport \d+x\d+/, 'viewport WxH').replace(/ of \d+ \| scope:/, ' of H | scope:').replace(/ref_f(\d+)_/g, (_, k) => `ref_f${ks.get(k) ?? ks.set(k, ks.size + 1).get(k)}_`);
   };
   const golden = fs.readFileSync(new URL('../js/golden/ax.all.frames.txt', import.meta.url), 'utf8').trimEnd();
   assert.equal(norm(t), norm(golden), 'tests/js/fixtures/raw/ax.json no longer reflects what the collector emits for m2/ax.html; re-record it and refresh the goldens');
