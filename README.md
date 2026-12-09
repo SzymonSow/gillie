@@ -42,6 +42,10 @@ The companion is one small Rust binary: it serves MCP to the agent and relays to
 
 Firefox and Firefox-based browsers (developed on FireDragon). Linux first, then macOS and Windows.
 
+## Support
+
+Gillie is free and open source. If it saves you time, you can [buy me a coffee on buycoffee.to](https://buycoffee.to/clayy) ☕. The add-on itself only shows a small link at the bottom of its toolbar popup; it never asks on its own.
+
 ## License
 
 Free and open source under the [MIT License](LICENSE).
