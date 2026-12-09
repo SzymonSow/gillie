@@ -161,6 +161,16 @@ test("createIfEmpty: non-private window, default container, titled orange group"
   assert.deepEqual(groups.find((g) => g.id === s.groupId), { id: s.groupId, windowId: 1, title: "Gillie·aaaa", color: "orange" });
 });
 
+test("a focused popup window (approval, picker) never holds the group", async () => {
+  // Firefox ignores windowTypes in getLastFocused, and this fake ignores it in getAll too
+  windows = [{ id: 1, incognito: false, type: "normal" }, { id: 3, incognito: false, type: "popup" }];
+  const s = await S.create("dddd4444");
+  assert.equal(s.windowId, 1);
+  windows = [{ id: 3, incognito: false, type: "popup" }];
+  const t = await S.create("eeee5555");
+  assert.equal(windows.find((w) => w.id === t.windowId).type, "normal", "a new normal window when only popups are open");
+});
+
 test("every normal window private: a new non-private window holds the group", async () => {
   windows = [{ id: 2, incognito: true, type: "normal" }];
   const s = await S.create("cccc3333");

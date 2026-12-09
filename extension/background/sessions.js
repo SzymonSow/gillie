@@ -49,10 +49,12 @@
     return s;
   }
 
+  // Firefox ignores windowTypes in getLastFocused, so a focused approval or picker popup would win without the type check
+  const usable = (w) => w && w.type === "normal" && !w.incognito;
   async function pickWindow() {
     const last = await browser.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
-    if (last && !last.incognito) return last.id;
-    const w = (await browser.windows.getAll({ windowTypes: ["normal"] })).find((w) => !w.incognito);
+    if (usable(last)) return last.id;
+    const w = (await browser.windows.getAll({ windowTypes: ["normal"] })).find(usable);
     return w ? w.id : (await browser.windows.create({ focused: false, incognito: false })).id;
   }
 
