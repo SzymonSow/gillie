@@ -12,7 +12,7 @@
   <a href="#status"><img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-orange"></a>
   <a href="#compatibility"><img alt="Firefox 140+" src="https://img.shields.io/badge/Firefox-140%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
   <a href="https://modelcontextprotocol.io"><img alt="MCP stdio server" src="https://img.shields.io/badge/MCP-stdio%20server-8A2BE2"></a>
-  <a href="#development"><img alt="Rust edition 2024" src="https://img.shields.io/badge/Rust-edition%202024-000000?logo=rust"></a>
+  <a href="#development"><img alt="Rust edition 2024" src="https://img.shields.io/badge/Rust-edition%202024-B7410E?logo=rust&logoColor=white"></a>
   <a href="#installation"><img alt="Platforms: Linux, macOS, Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey"></a>
   <a href="https://buycoffee.to/clayy"><img alt="Buy me a coffee on buycoffee.to" src="https://img.shields.io/badge/%E2%98%95%20buy%20me%20a%20coffee-buycoffee.to-009052"></a>
 </p>
@@ -67,9 +67,12 @@ Gillie is a Firefox add-on with a small native companion. Together they let [Cla
 
 ```mermaid
 flowchart LR
-    A["AI agent<br/>(MCP client)"] -- "MCP over stdio" --> M["gillie mcp"]
-    M -- "local socket" --> H["gillie<br/>(native host)"]
-    H -- "native messaging" --> E["Gillie add-on"]
+    A["AI agent<br/>(MCP client)"] -- "MCP over stdio" --> C
+    subgraph C["gillie companion (Rust)"]
+        direction TB
+        M["gillie mcp"] -- "local socket" --> H["native host"]
+    end
+    C -- "native messaging" --> E["Gillie add-on"]
     E --> P{"Approved<br/>for this site?"}
     P -- "yes" --> T["Page in the<br/>Gillie· tab group"]
     P -- "no" --> D["Denied"]
