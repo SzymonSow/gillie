@@ -493,5 +493,9 @@ fn test_config_needs_both_gates() {
         .unwrap()
         .to_string();
     let (sent, log) = test_config_case(0o600, false, s, s, Some(&pw));
-    assert!(!sent && log.contains("passwd home"), "{log}");
+    assert!(!sent, "passwd home");
+    // on macOS the log follows HOME to the real ~/Library/Logs, out of the temp root
+    if cfg!(not(target_os = "macos")) {
+        assert!(log.contains("passwd home"), "{log}");
+    }
 }
