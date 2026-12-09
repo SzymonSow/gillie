@@ -8,6 +8,7 @@
 <p align="center"><b>Let your AI coding agent work in your real Firefox, in its own tab group and only with your approval.</b></p>
 
 <p align="center">
+  <a href="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#status"><img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-orange"></a>
   <a href="#compatibility"><img alt="Firefox 140+" src="https://img.shields.io/badge/Firefox-140%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
@@ -19,9 +20,6 @@
 
 <!--
 Badges to enable later (paste into the row above):
-
-After the code is pushed and the ci workflow has run once:
-  <a href="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml/badge.svg"></a>
 
 After the first GitHub release:
   <a href="https://github.com/SzymonSow/gillie/releases"><img alt="Release" src="https://img.shields.io/github/v/release/SzymonSow/gillie"></a>
