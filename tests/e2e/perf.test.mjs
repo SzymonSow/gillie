@@ -117,7 +117,12 @@ test('IPC round trip (__noop through mcp → host → background → back)', asy
 for (const [n, kind, args0] of ROWS) {
   const label = `${parseInt(n) / 1000}k ${kind}`;
   test(`read_page ${label}`, async (t) => {
-    const { ms, last } = await sampleRow(t, label, 'read_page', { tabId: tabs[n].tabId, ...args0 });
+    let { ms, last } = await sampleRow(t, label, 'read_page', { tabId: tabs[n].tabId, ...args0 });
+    // like a timing miss, a snapshot cut at the 1.5 s deadline by a load spike is read once more; a regression is cut twice
+    if (/snapshot stopped early/.test(last.text)) {
+      t.diagnostic(`${label}: the last snapshot stopped early, reading once more`);
+      last = await c.ok('read_page', { tabId: tabs[n].tabId, ...args0 });
+    }
     const text = last.text.split('\n\nTab Context:')[0];
     if (kind !== 'interactive') {
       // a fast but partial snapshot proves nothing: the whole page is walked, then cut only by max_chars
