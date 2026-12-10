@@ -137,7 +137,7 @@ Same in both languages: categories "Web Development" and "Tabs" (AMO allows up t
 > **You stay in control.**
 > - The agent only works in tabs it opened, or a tab you choose to share when it asks.
 > - Every new site asks first: allow once, always, or deny. Fields marked as password or payment fields, and uploads of your files, always ask.
-> - Pause or stop any session from the toolbar.
+> - Pause Gillie or stop a single session from the toolbar.
 > - Running JavaScript strings is off unless you turn it on.
 >
 > **Private by design.** No account, no analytics, no telemetry, nothing sent to the developer. Page content goes to the companion app on your computer and to the agent you run, which sends it to its AI model provider (Anthropic, for Claude).
@@ -160,7 +160,7 @@ Same in both languages: categories "Web Development" and "Tabs" (AMO allows up t
 > **Ty decydujesz.**
 > - Agent działa tylko w kartach, które sam otworzył, albo w karcie, którą sam mu udostępnisz, gdy o to poprosi.
 > - Każda nowa strona najpierw pyta: zezwól raz, zawsze albo odmów. Pola oznaczone jako pola haseł lub płatności oraz wysyłanie Twoich plików pytają zawsze.
-> - Każdą sesję możesz wstrzymać lub zatrzymać z paska narzędzi.
+> - Z paska narzędzi wstrzymasz Gillie albo zatrzymasz pojedynczą sesję.
 > - Uruchamianie kodu JavaScript jest wyłączone, dopóki sam go nie włączysz.
 >
 > **Prywatność od początku.** Bez konta, bez analityki, bez telemetrii, nic nie trafia do autora. Treść stron trafia do aplikacji towarzyszącej na Twoim komputerze i do agenta, którego uruchamiasz, a on przesyła ją do swojego dostawcy modelu AI (w przypadku Claude: Anthropic).
@@ -202,10 +202,10 @@ After the submission, on Edit Product Page:
   |---|---|---|
   | `1-approve-new-site.png` | Every new site asks first: allow once, always, or deny. | Każda nowa strona najpierw pyta: zezwól raz, zawsze albo odmów. |
   | `2-protected-password-field.png` | Fields marked as password or payment fields, and uploads of your files, always ask. | Pola oznaczone jako pola haseł lub płatności oraz wysyłanie Twoich plików pytają zawsze. |
-  | `3-toolbar-popup.png` | Pause or stop any session from the toolbar, and see the sites you allowed. | Każdą sesję możesz wstrzymać lub zatrzymać z paska narzędzi i widzisz strony, na które się zgodziłeś. |
+  | `3-toolbar-popup.png` | Pause Gillie or stop a session from the toolbar, and see the sites you allowed. | Z paska narzędzi wstrzymasz Gillie albo zatrzymasz sesję i zobaczysz strony, na które się zgodziłeś. |
   | `4-read-page.png` | The agent reads the page as an accessibility tree; password values are left out. | Agent czyta stronę jako drzewo dostępności; wartości pól haseł są pomijane. |
 
-  Each shows the real add-on UI rendered by the e2e harness (isolated headless Firefox, real companion, a local demo page on 127.0.0.10), placed next to the agent's tab on a plain 1280×800 stage.
+  Each shows the real add-on UI rendered by the e2e harness (isolated headless Firefox, real companion, a local demo page served as `http://shop.test`), placed next to the agent's tab on a plain 1280×800 stage. The images carry no burned-in text, so the caption in each locale is the only headline; the `read_page` panel leaves out the result's header line.
 
 ## 8. Signing
 
