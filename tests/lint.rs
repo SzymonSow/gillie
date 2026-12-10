@@ -83,6 +83,16 @@ fn tools_json_follows_claude_code_schema_rules() {
     let v: Value = serde_json::from_str(TOOLS_JSON).expect("tools.json parses");
     let tools = v["tools"].as_array().expect("tools array");
     assert!(!tools.is_empty());
+    // Claude Code cuts longer server instructions (seen as "… [truncated]")
+    let n = v["instructions"]
+        .as_str()
+        .expect("instructions")
+        .chars()
+        .count();
+    assert!(
+        n <= 2048,
+        "instructions are {n} chars; keep them within 2048"
+    );
     let mut errs = vec![];
     let mut names = std::collections::HashSet::new();
     for t in tools {

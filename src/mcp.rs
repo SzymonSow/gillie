@@ -292,6 +292,12 @@ pub fn serve(cfg: Config, input: impl BufRead, out: Box<dyn Write + Send>) {
     let parsed: Value = serde_json::from_str(&cfg.tools_json).expect("tools.json parses");
     let tools = parsed["tools"].as_array().cloned().unwrap_or_default();
     let instructions = parsed["instructions"].clone();
+    // internal tools (__noop, _ax_probe) stay callable by name for the test harness but are not advertised
+    let listed: Vec<&Value> = tools
+        .iter()
+        .filter(|t| !t["name"].as_str().unwrap_or("").starts_with('_'))
+        .collect();
+    let listed = json!({ "tools": listed });
     let sh = Arc::new(Shared {
         hash: tools_hash(&cfg.tools_json),
         cfg,
@@ -338,7 +344,7 @@ pub fn serve(cfg: Config, input: impl BufRead, out: Box<dyn Write + Send>) {
                 sh.reply(id, r);
             }
             (Some("ping"), Some(id)) => sh.reply(id, json!({})),
-            (Some("tools/list"), Some(id)) => sh.reply(id, json!({"tools": sh.tools})),
+            (Some("tools/list"), Some(id)) => sh.reply(id, listed.clone()),
             (Some("tools/call"), Some(id)) => {
                 let name = params["name"].as_str().unwrap_or("");
                 if !sh.tools.iter().any(|t| t["name"] == name) {

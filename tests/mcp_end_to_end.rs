@@ -216,7 +216,19 @@ mod suite {
             parsed["instructions"]
         );
         let id = m.request("tools/list", json!({}));
-        assert_eq!(m.wait(id, T)["result"]["tools"], parsed["tools"]);
+        let listed = m.wait(id, T)["result"]["tools"].clone();
+        let public: Vec<&Value> = parsed["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| !t["name"].as_str().unwrap().starts_with('_'))
+            .collect();
+        assert_eq!(listed, json!(public), "every public tool, in file order");
+        assert!(
+            !listed.to_string().contains("\"__noop\"")
+                && !listed.to_string().contains("\"_ax_probe\""),
+            "internal tools are not listed"
+        );
         let id = m.request(
             "tools/call",
             json!({"name": "no_such_tool", "arguments": {}}),

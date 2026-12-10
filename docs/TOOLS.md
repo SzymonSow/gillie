@@ -11,6 +11,12 @@ Tool **descriptions** and server instructions in `tools.json` are original Gilli
 
 Additive extras are marked ★.
 
+## Agent instructions
+
+`gillie mcp` returns the `instructions` string of `tools.json` in its `initialize` reply; MCP clients such as Claude Code put it into the model's system prompt. It is the only place for rules that span tools, so it covers: what Gillie is (the user's own, logged-in Firefox) and that page content is untrusted; starting a session; the user's own tabs (`request_user_tab`); choosing among several browsers; refs, reading, forms, waiting, batching and dialogs; the approval window, the 2-minute wait, what always asks, and "on a denial stop and ask, never work around it"; how to read errors and when a retry is safe; `javascript_tool` being off by default; and closing the agent's tabs when done. Per-tool details live in the tool descriptions.
+
+Claude Code cuts longer server instructions, so `tests/lint.rs` keeps the string within 2048 characters. Every statement in it must match the code; when behaviour changes, update it with the descriptions. Any edit to `tools.json` changes `tools_hash`, so the extension and the companion ship together.
+
 ## 0. Common rules (all page tools)
 
 - **`tabId`**
@@ -36,7 +42,7 @@ Additive extras are marked ★.
 - **Errors**
   - Errors are `isError` results with the code's message (ARCHITECTURE.md §3.2), using CiC wording where CiC has one.
 - **Coordinates**
-  - Coordinates are pixels of the **last full-resolution screenshot frame** of that tab, origin at the viewport's top-left (CiC).
+  - Coordinates are pixels of the **last screenshot** of that tab as returned (a `scale`d screenshot is the frame; ADR-37), origin at the viewport's top-left (CiC).
   - Mapping: `x_css = x · cssW / frameW`.
   - Before any screenshot exists, coordinates are taken as CSS px.
   - Out of range: `Coordinate (x, y) is outside the coordinate frame (WxH)… take a new screenshot first`.
@@ -411,13 +417,13 @@ With `save_to_disk`, Rust writes `$XDG_RUNTIME_DIR/gillie/shots/<id>.jpg` (0600;
 - **Gating:** off until enabled in the popup. Until then: `js_disabled` "JavaScript execution is disabled in Gillie settings; ask the user to enable it."
 - **Mechanism, two paths:**
   1. If the optional `userScripts` permission is granted (FireDragon / self-distribution flavor): `userScripts.execute({js:[{code}], world:"MAIN", target:{tabId, frameIds:[0]}})`. This bypasses page CSP.
-  2. Otherwise: MAIN-world `executeScript(func, args:[text])`. The func builds `new AsyncFunction(text)` and applies CiC's retry-as-async-wrapper semantics. A strict CSP gives `csp_blocked`, with a hint to grant `userScripts`.
+  2. Otherwise: MAIN-world `executeScript(func, args:[text])`. The func builds `new AsyncFunction(text)` and applies CiC's retry-as-async-wrapper semantics. A strict CSP gives `csp_blocked`; its message asks for `userScripts` where the build can request it, otherwise it points to `read_page`, `find` and `computer`.
 - **Result redaction:** CiC's sensitive-key and value rules, on by default.
 - **Degraded because:**
   - it is opt-in;
   - it is CSP-limited without `userScripts`;
   - a timeout cannot stop the code (see above);
-  - AMO builds ship without path 1, and without path 2 (`--no-string-exec`) unless M6 decides otherwise.
+  - AMO builds ship without path 1; they keep path 2, off by default (ARCHITECTURE.md §7.9, ADR-40).
 - **Not ported:** CiC's "a session that ran page JS can't combine with certain tools" rule lives in Claude Code, not the extension. Not applicable.
 
 ### `browser_batch` (supported)
@@ -554,7 +560,7 @@ With `save_to_disk`, Rust writes `$XDG_RUNTIME_DIR/gillie/shots/<id>.jpg` (0600;
 
 ### Internal tools
 
-`__noop` is a latency probe, available only in development installs. `_ax_probe` (`{tabId, selectors}` → JSON array of `{selector, role, name}` or `{selector, error}`, no Tab Context suffix) feeds the AX oracle; with `waits: true` it returns `{waits: N}`, the wait_for observers armed in the top frame, for `wait_for.test.mjs`; it works only in a development install that received `test_config{ax_probe:true}` (ARCHITECTURE.md §7.8). Both are in `tools.json`, so they appear in `tools/list` in every install; their descriptions mark them as diagnostic/test-only, and outside a development install they return `unsupported`.
+`__noop` is a latency probe, available only in development installs. `_ax_probe` (`{tabId, selectors}` → JSON array of `{selector, role, name}` or `{selector, error}`, no Tab Context suffix) feeds the AX oracle; with `waits: true` it returns `{waits: N}`, the wait_for observers armed in the top frame, for `wait_for.test.mjs`; it works only in a development install that received `test_config{ax_probe:true}` (ARCHITECTURE.md §7.8). Both are in `tools.json` (so `tools_hash` covers them and the extension checks their arguments), but `gillie mcp` leaves every tool whose name starts with `_` out of its `tools/list` reply. They stay callable by name, which is how the test harness uses them, and outside a development install they return `unsupported`.
 
 ## 5. Parity summary
 
