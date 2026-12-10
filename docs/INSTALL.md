@@ -79,7 +79,7 @@ Where things go:
 
 ## 3. Install the add-on
 
-Install Gillie from addons.mozilla.org, then restart your MCP client. To check the setup:
+Install Gillie from addons.mozilla.org (until it is listed, build it as in [README step 3](../README.md#3-the-add-on)), then restart your MCP client. To check the setup:
 
 ```sh
 gillie doctor

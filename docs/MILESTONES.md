@@ -184,12 +184,13 @@ Every milestone ends with `make test` green on this machine (FireDragon 13.14, h
   - reproducible xpi and source archive; reviewer notes within AMO's 3000 characters, listing (EN/PL), privacy policy, the submission form field by field;
   - docs/INSTALL.md per OS with Flatpak and Snap notes; macOS and Windows companion paths;
   - the e2e suite green on stock Firefox 162.0 (`make test-e2e-firefox`) and on FireDragon (`make test`);
+  - agent guidance in `extension/tools.json`: server `instructions` (≤ 2048 characters, `tests/lint.rs`), tool descriptions checked against the code; `gillie mcp` leaves `__noop` and `_ax_probe` out of `tools/list`;
+  - 1280×800 listing screenshots with EN/PL captions (`docs/screenshots/amo/`, docs/AMO.md section 7);
   - pushed to https://github.com/SzymonSow/gillie; CI (`.github/workflows/ci.yml`, pinned actions) green, including `cargo test` on macos-15 and windows-2025.
-- Ready-made companion binaries: `.github/workflows/release.yml` builds static Linux (x86_64, aarch64), universal macOS and Windows x86_64 binaries, `SHA256SUMS` and provenance attestations, smoke-tests `install.sh` / `install.ps1` on each OS, and on a `v*` tag publishes them as a GitHub Release. `make test-install-script` is green locally on Linux; the workflow has not run on GitHub yet.
+- Ready-made companion binaries: `.github/workflows/release.yml` builds static Linux (x86_64, aarch64), universal macOS and Windows x86_64 binaries, `SHA256SUMS` and provenance attestations, smoke-tests `install.sh` / `install.ps1` on each OS, and on a `v*` tag publishes them as a GitHub Release. `make test-install-script` is green locally on Linux; the build and smoke-test jobs run on GitHub on every main push that touches the companion or the scripts (green at 3307ec1); publishing has not run yet (no tag).
 - Not verified: macOS and Windows end to end with Firefox; the Flatpak, Snap, Gatekeeper and MSIX notes; signing with real AMO keys.
 - Left for the owner:
-  - tag the submitted commit (`v0.1.0`) and push the tag; the tag also publishes the release with the binaries;
+  - tag the submitted commit `v0.1.0` (must equal the `Cargo.toml` version) and push the tag; the tag publishes the release with the binaries, which must exist before the AMO submission because the listing points to the one-line installer;
   - confirm the gecko id `gillie@gillie` (permanent on AMO);
   - the AMO account (2FA, Developer Agreement) and the listed submission through the Developer Hub form (docs/AMO.md, "Submission form: field by field"); unlisted signing (`make sign-unlisted`) is optional and not used for it;
-  - 1280×800 listing screenshots;
   - migrate the live codename install by hand (docs/INSTALL.md, the "Upgrading from the … codename build" section).

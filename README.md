@@ -334,7 +334,7 @@ These are the 25 tools, grouped by purpose. [docs/TOOLS.md](docs/TOOLS.md) docum
 | `gif_creator` | Record the session's actions as an animated GIF. |
 | `shortcuts_list`, `shortcuts_execute` | Use the prompt shortcuts saved in the Gillie popup. |
 
-Your client also lists two diagnostic tools, `__noop` and `_ax_probe`. They work only in development installs and return `unsupported` otherwise.
+`gillie mcp` does not list two diagnostic tools, `__noop` and `_ax_probe`: the test harness calls them by name, and outside development installs they return `unsupported`.
 
 ## Your browser, your rules
 

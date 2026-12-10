@@ -70,7 +70,7 @@ AMO's field takes plain text (no Markdown) and at most 3000 characters, which `t
 
 **content/main_hook.js** is injected with `executeScript` into each agent frame, never registered per origin. It replaces `window.alert/confirm/prompt` (the originals are never called, so no native dialog appears in that frame) and answers each one from the policy `handle_dialog` set, else alert `undefined`, confirm `false`, prompt `null`; it wraps `EventTarget.prototype.addEventListener` to remember `beforeunload` handlers, which the agent can remove to leave a page; and it adds a `securitypolicyviolation` listener that puts CSP violations into the console log. Both wrappers override `toString` to return the original function's source, only so that pages relying on it do not break. The hook is never removed: a tab that leaves the group, or a shared user tab after its session ends, keeps it until its next navigation.
 
-**Test hook.** The add-on itself checks only two things: `test_config` (`background/main.js`, `applyTestConfig`) is honoured only when `management.getSelf().installType` is `development`, which a temporary install is, and only with the exact schema `{auto_approve: [hostnames], approval_timeout_ms, ax_probe}`. An `auto_approve` host stands in for the user answering "once", so it also passes the prompts that otherwise always ask (protected fields, `file_upload`); it never overrides a deny or the allowed list. In a development install the test tools `__noop` and, with `ax_probe`, `_ax_probe` are reachable too. The other gates are in our companion, not the add-on: it sends `test_config` only on Unix, only when `GILLIE_TEST_CONFIG` names a regular 0600 file owned by the user, under a `HOME` that differs from the passwd home, whose `run_secret` matches `GILLIE_TEST_SECRET` (`src/host.rs`, `read_test_config`). The e2e harness (`tests/e2e/harness.mjs`) sets all of that up; a normal (signed) install ignores it.
+**Test hook.** The add-on itself checks only two things: `test_config` (`background/main.js`, `applyTestConfig`) is honoured only when `management.getSelf().installType` is `development`, which a temporary install is, and only with the exact schema `{auto_approve: [hostnames], approval_timeout_ms, ax_probe}`. An `auto_approve` host stands in for the user answering "once", so it also passes the prompts that otherwise always ask (protected fields, `file_upload`); it never overrides a deny or the allowed list. In a development install the test tools `__noop` and, with `ax_probe`, `_ax_probe` are reachable too, by name only: `gillie mcp` leaves them out of `tools/list`, and elsewhere they return `unsupported`. The other gates are in our companion, not the add-on: it sends `test_config` only on Unix, only when `GILLIE_TEST_CONFIG` names a regular 0600 file owned by the user, under a `HOME` that differs from the passwd home, whose `run_secret` matches `GILLIE_TEST_SECRET` (`src/host.rs`, `read_test_config`). The e2e harness (`tests/e2e/harness.mjs`) sets all of that up; a normal (signed) install ignores it.
 
 **Linter warnings** (0 errors; the list is pinned in `tools/amo-lint/expected-amo.txt` and `make amo-lint-amo` fails on any other): `DANGEROUS_EVAL` ×2 in `background/tools.js` (`javascript_tool`, section 6): a `Function` call that only syntax-checks a script candidate and never runs it, and the indirect `eval` that runs that script. The third construct there, `new AF(src)` with `AF = (async () => {}).constructor`, runs most `javascript_tool` code and is not flagged, because the linter does not recognise a constructor taken from a function; `UNSAFE_VAR_ASSIGNMENT` ×2 in `vendor/Readability.js` (Mozilla's own Readability, unmodified; it sets `innerHTML` on a detached document it created itself).
 
@@ -138,13 +138,13 @@ Same in both languages: categories "Web Development" and "Tabs" (AMO allows up t
 >
 > **You stay in control.**
 > - The agent only works in tabs it opened, or a tab you choose to share when it asks.
-> - Every new site asks first: allow once, always, or deny. Fields marked as password or payment fields, and uploads of your files, always ask.
+> - Every new site asks first: allow once, always, or deny. Fields marked as password, one-time-code or payment fields, and uploads of your files, always ask.
 > - Pause Gillie or stop a single session from the toolbar.
 > - Running JavaScript strings is off unless you turn it on.
 >
 > **Private by design.** No account, no analytics, no telemetry, nothing sent to the developer. Page content goes to the companion app on your computer and to the agent you run, which sends it to its AI model provider (Anthropic, for Claude).
 >
-> **Requirements.** The free, open-source Gillie companion for Linux (macOS and Windows builds are experimental: unit-tested in CI, not yet tested end to end), which you install with the Rust toolchain (cargo), and an MCP client such as Claude Code. Setup: https://github.com/SzymonSow/gillie.
+> **Requirements.** The free, open-source Gillie companion app and an MCP client such as Claude Code. The companion installs with one command from its GitHub release (curl ... | sh on Linux and macOS, irm ... | iex in PowerShell on Windows), or from source with Rust's cargo. Linux is tested end to end; macOS and Windows are experimental: tested in CI, not yet end to end with Firefox. Setup: https://github.com/SzymonSow/gillie#installation
 >
 > Gillie is an independent open-source project, not affiliated with Anthropic or Mozilla. Claude is a trademark of Anthropic.
 
@@ -161,13 +161,13 @@ Same in both languages: categories "Web Development" and "Tabs" (AMO allows up t
 >
 > **Ty decydujesz.**
 > - Agent działa tylko w kartach, które sam otworzył, albo w karcie, którą sam mu udostępnisz, gdy o to poprosi.
-> - Każda nowa strona najpierw pyta: zezwól raz, zawsze albo odmów. Pola oznaczone jako pola haseł lub płatności oraz wysyłanie Twoich plików pytają zawsze.
+> - Każda nowa strona najpierw pyta: zezwól raz, zawsze albo odmów. Pola oznaczone jako pola haseł, kodów jednorazowych lub płatności oraz wysyłanie Twoich plików pytają zawsze.
 > - Z paska narzędzi wstrzymasz Gillie albo zatrzymasz pojedynczą sesję.
 > - Uruchamianie kodu JavaScript jest wyłączone, dopóki sam go nie włączysz.
 >
 > **Prywatność od początku.** Bez konta, bez analityki, bez telemetrii, nic nie trafia do autora. Treść stron trafia do aplikacji towarzyszącej na Twoim komputerze i do agenta, którego uruchamiasz, a on przesyła ją do swojego dostawcy modelu AI (w przypadku Claude: Anthropic).
 >
-> **Wymagania.** Darmowa aplikacja towarzysząca Gillie o otwartym kodzie dla Linuksa (wersje na macOS i Windows są eksperymentalne: przechodzą testy jednostkowe w CI, ale nie były jeszcze testowane w całości), instalowana narzędziami Rusta (cargo), oraz klient MCP, np. Claude Code. Instalacja: https://github.com/SzymonSow/gillie.
+> **Wymagania.** Darmowa aplikacja towarzysząca Gillie o otwartym kodzie oraz klient MCP, np. Claude Code. Aplikację instalujesz jednym poleceniem z wydania na GitHubie (curl ... | sh w Linuksie i macOS, irm ... | iex w PowerShellu w Windows) albo ze źródeł narzędziem cargo Rusta. Linux jest przetestowany w całości; wersje na macOS i Windows są eksperymentalne: przechodzą testy w CI, ale nie były jeszcze testowane w całości z Firefoksem. Instalacja: https://github.com/SzymonSow/gillie#installation
 >
 > Gillie to niezależny projekt open source, niezwiązany z Anthropic ani Mozillą. Claude jest znakiem towarowym Anthropic.
 
@@ -176,7 +176,7 @@ Same in both languages: categories "Web Development" and "Tabs" (AMO allows up t
 
 ### Submission form: field by field
 
-The first version goes straight to a listed version through the Developer Hub web form; no API keys are involved. Build the files from the tagged commit first: `make xpi-amo source-zip amo-repro`. Copy quoted text from the rendered page on GitHub, which drops the `> ` markers.
+The first version goes straight to a listed version through the Developer Hub web form; no API keys are involved. Build the files from the tagged commit first: `make xpi-amo source-zip amo-repro`, and check that the `release` workflow has published that tag's GitHub Release (the listing's Requirements point to its installer). Upload `dist/gillie-amo.xpi` and `dist/gillie-amo-source.zip`, not the older `dist/ff-agent-*` files from before the rename. Copy quoted text from the rendered page on GitHub, which drops the `> ` markers.
 
 | Form field | Value |
 |---|---|
@@ -203,7 +203,7 @@ After the submission, on Edit Product Page:
   | File | Caption (English) | Podpis (Polski) |
   |---|---|---|
   | `1-approve-new-site.png` | Every new site asks first: allow once, always, or deny. | Każda nowa strona najpierw pyta: zezwól raz, zawsze albo odmów. |
-  | `2-protected-password-field.png` | Fields marked as password or payment fields, and uploads of your files, always ask. | Pola oznaczone jako pola haseł lub płatności oraz wysyłanie Twoich plików pytają zawsze. |
+  | `2-protected-password-field.png` | Fields marked as password, one-time-code or payment fields, and uploads of your files, always ask. | Pola oznaczone jako pola haseł, kodów jednorazowych lub płatności oraz wysyłanie Twoich plików pytają zawsze. |
   | `3-toolbar-popup.png` | Pause Gillie or stop a session from the toolbar, and see the sites you allowed. | Z paska narzędzi wstrzymasz Gillie albo zatrzymasz sesję i zobaczysz strony, na które się zgodziłeś. |
   | `4-read-page.png` | The agent reads the page as an accessibility tree; password values are left out. | Agent czyta stronę jako drzewo dostępności; wartości pól haseł są pomijane. |
 
@@ -233,13 +233,15 @@ make sign-unlisted
 
 - `make xpi-amo` twice: same sha256. `make amo-repro`: the build from the unpacked source archive gives the same sha256; an ignored `extension/.notes.swp` and `.DS_Store` stay out of the xpi; a tampered xpi fails the check. `cargo check --locked --offline --release` passes in the unpacked archive.
 - `make amo-lint-amo`: 0 errors, 4 warnings, 0 notices, all explained in section 3.1 and pinned in `tools/amo-lint/expected-amo.txt`; with one entry removed from that list the run exits 1.
-- `tests/e2e/amo.test.mjs` (part of `make test-e2e` and `make test-e2e-firefox`) installs the built amo xpi itself: flavor `amo`, `userScripts` absent, `read_page`, `js_disabled` by default, and `computer screenshot` returns an image. Green on FireDragon and stock 162.0.
+- `tests/e2e/amo.test.mjs` (part of `make test-e2e` and `make test-e2e-firefox`) installs the built amo xpi itself: flavor `amo`, `userScripts` absent, `read_page`, `js_disabled` by default, and `computer screenshot` returns an image. Green on FireDragon (before 1ec12de) and on stock 162.0 at 477ec67 (`make test-e2e-firefox`, 0 failures; the skips are the dev-only checks a release build refuses). Re-run both on the tagged commit if code changes before it.
+- `make test-install-script` is green locally on Linux (both scripts against a local copy of a release); the `release` workflow builds and smoke-tests on every OS and ran green on GitHub at 3307ec1 (publishing has not run: no tag yet).
+- `tests/js/amo_texts.test.mjs`: reviewer notes 2993 of 3000 characters (counted with CRLF), summaries 214 (EN) and 248 (PL) of 250. Any edit to section 3 must be offset by an equal cut.
 - The amo xpi on stock Firefox 162.0 through the e2e harness (temporary install, real companion): it installs, the host connects, `tabs_context_mcp`, `navigate`, `read_page`, `get_page_text` and `computer screenshot` work, `javascript_tool` returns `js_disabled` by default. MV3 `tabs.captureTab` first appears in 152 (with the earlier 140 floor, 140.17.0esr failed with `browser.tabs.captureTab is not a function`; checked on 140, 146, 151, 152, 153, 156), one reason the floor is now 153.
 - `make sign-unlisted` without keys exits 2 and does nothing; with dummy keys inside a network-less namespace the whole chain up to web-ext's upload runs. It has never been run with real keys.
 
 ## 10. Open before upload
 
-- Tag the commit the uploaded xpi is built from (`v<version>`, the version in `extension/manifest.json`) and push the tag before uploading, so the homepage and the listing point at the submitted code. The commits are pushed and CI is green on linux, macos, windows and amo; no tag exists yet. The source archive carries the companion source either way.
+- Push the tag `v0.1.0` (the version in both `extension/manifest.json` and `Cargo.toml`; the `release` workflow refuses a tag that differs from `Cargo.toml`) on the commit the uploaded xpi is built from, once the `ci` and `release` workflows are green on that commit. Wait until the `release` workflow has published the GitHub Release, then run the one-line installer once: the listing's Requirements, README step 1 and docs/INSTALL.md all point to `releases/latest/download/`, which returns 404 until then. No tag or release exists yet. The source archive carries the companion source either way.
 - The owner's AMO account: two-factor authentication on, a display name set and the Developer Agreement accepted in the Developer Hub; then the form above.
-- The `javascript_tool` description in `tools.json` still says the `userScripts` permission bypasses a strict CSP; in this flavor the `csp_blocked` message says the build cannot bypass it. Changing the description changes `tools_hash` for every flavor, so it is left as is.
-- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there; `unlimitedStorage` removed from the manifest; the hello frame reports `flavor: "amo"`; `vendor/gifenc.js` shipped byte-identical to the upstream release; the popup says "Not connected" without the companion; reviewer notes cut to AMO's 3000-character limit (`tests/js/amo_texts.test.mjs`); listing screenshots at 1280×800 in `docs/screenshots/amo/` (section 7, after the form table).
+- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there; `unlimitedStorage` removed from the manifest; the hello frame reports `flavor: "amo"`; `vendor/gifenc.js` shipped byte-identical to the upstream release; the popup says "Not connected" without the companion; reviewer notes cut to AMO's 3000-character limit (`tests/js/amo_texts.test.mjs`); listing screenshots at 1280×800 in `docs/screenshots/amo/` (section 7, after the form table); `javascript_tool`'s description no longer mentions `userScripts` (its CSP sentence holds for every flavor); ready-made companion binaries, `SHA256SUMS` and provenance attestations with one-line install scripts (`.github/workflows/release.yml`, `install.sh`, `install.ps1`); agent guidance in `extension/tools.json` (server `instructions`, tool descriptions), with `__noop` and `_ax_probe` left out of `tools/list` by `gillie mcp`.
+- After approval: README status note and step 3 point to https://addons.mozilla.org/firefox/addon/gillie/ (build lines under a "Build it yourself" block), docs/INSTALL.md step 3 drops its fallback, and the AMO badges in the README comment are enabled (slug `gillie`).
