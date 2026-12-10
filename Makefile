@@ -1,6 +1,6 @@
 export PATH := $(HOME)/.cargo/bin:$(PATH)
 
-.PHONY: test test-rust test-js test-e2e e2e-layer test-e2e-headed test-e2e-firefox flake-gate parity test-spikes test-oracle perf vendor vendor-check build xpi xpi-trusted amo-lint clean
+.PHONY: test test-rust test-js test-install-script test-e2e e2e-layer test-e2e-headed test-e2e-firefox flake-gate parity test-spikes test-oracle perf vendor vendor-check build xpi xpi-trusted amo-lint clean
 
 E2E_DEPS := build xpi xpi-trusted
 # product identity (product.json, rewritten by tools/rename.mjs)
@@ -17,6 +17,11 @@ test-rust:
 
 test-js:
 	node --test tests/js
+
+# install.sh end to end against a local release dir laid out from the release build; CI runs it per OS in release.yml
+test-install-script:
+	cargo build --release --locked
+	sh tests/install_script.sh
 
 build:
 	cargo build

@@ -1,0 +1,267 @@
+name: release
+
+# a v* tag publishes a GitHub Release with the companion binaries; main, PRs and manual runs only build and smoke-test them
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    # GitHub does not apply path filters to tag pushes
+    paths:
+      - .github/workflows/release.yml
+      - install.sh
+      - install.ps1
+      - tests/install_script.sh
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - src/**
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - install.sh
+      - install.ps1
+      - tests/install_script.sh
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - src/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $version (want v$version)"
+            exit 1
+          fi
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            targets: x86_64-unknown-linux-musl
+            asset: gillie-linux-x86_64
+          - os: ubuntu-24.04-arm
+            targets: aarch64-unknown-linux-musl
+            asset: gillie-linux-aarch64
+          - os: macos-15
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            asset: gillie-macos-universal
+          - os: windows-2025
+            targets: x86_64-pc-windows-msvc
+            asset: gillie-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGETS: ${{ matrix.targets }}
+      ASSET: ${{ matrix.asset }}
+      # the MSVC runtime linked in, so the .exe needs no Visual C++ redistributable
+      RUSTFLAGS: ${{ matrix.os == 'windows-2025' && '-C target-feature=+crt-static' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+      # the toolchain comes from rust-toolchain.toml
+      - run: rustup toolchain install
+      - run: |
+          for t in $TARGETS; do
+            rustup target add "$t"
+            cargo build --release --locked --target "$t"
+          done
+          mkdir out
+      - if: runner.os == 'Linux'
+        run: |
+          cp "target/$TARGETS/release/gillie" "out/$ASSET"
+          file "out/$ASSET"
+          file "out/$ASSET" | grep -Eq 'static-pie linked|statically linked'
+          ldd "out/$ASSET" 2>&1 | grep -Eq 'not a dynamic executable|statically linked'
+      # ld64 ad-hoc signs each slice; re-sign the universal file so Apple silicon runs it as-is
+      - if: runner.os == 'macOS'
+        run: |
+          lipo -create -output "out/$ASSET" target/aarch64-apple-darwin/release/gillie target/x86_64-apple-darwin/release/gillie
+          codesign --force --sign - "out/$ASSET"
+          codesign --verify "out/$ASSET"
+          lipo -archs "out/$ASSET"
+          file "out/$ASSET"
+      - if: runner.os == 'Windows'
+        run: cp "target/$TARGETS/release/gillie.exe" "out/$ASSET"
+      - run: |
+          chmod +x "out/$ASSET"
+          "out/$ASSET" --version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bin-${{ matrix.asset }}
+          path: out/${{ matrix.asset }}
+          if-no-files-found: error
+
+  # the release as users get it: binaries, SHA256SUMS and both install scripts
+  assets:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bin-*
+          path: rel
+          merge-multiple: true
+      - run: |
+          cp install.sh install.ps1 rel/
+          cd rel
+          sha256sum gillie-linux-x86_64 gillie-linux-aarch64 gillie-macos-universal gillie-windows-x86_64.exe install.sh install.ps1 > SHA256SUMS
+          cat SHA256SUMS
+      # lets users check a file with `gh attestation verify <file> --repo SzymonSow/gillie`
+      - if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: rel/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: rel/
+          if-no-files-found: error
+
+  # install.sh / install.ps1 from a local copy of the release into an isolated profile, as the one-liners do
+  smoke:
+    needs: [version, assets]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: rel
+      - if: runner.os != 'Windows'
+        run: sh tests/install_script.sh rel
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'gillie-smoke'
+          $rel = (Resolve-Path rel).Path
+          $appdata = Join-Path $root 'appdata'
+          $env:HOME = Join-Path $root 'home'
+          $env:LOCALAPPDATA = $appdata
+          New-Item -ItemType Directory -Force -Path $env:HOME, $appdata | Out-Null
+          $env:GILLIE_BASE_URL = $rel
+
+          # the iex one-liner under Windows PowerShell 5.1, arguments through GILLIE_INSTALL_ARGS
+          $env:GILLIE_INSTALL_ARGS = '--no-claude'
+          powershell -NoProfile -ExecutionPolicy Bypass -Command 'Get-Content -Raw install.ps1 | Invoke-Expression'
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 under iex failed: $LASTEXITCODE" }
+          Remove-Item Env:GILLIE_INSTALL_ARGS
+          # and again as a file under pwsh, arguments through $args; a second run must upgrade in place
+          pwsh -NoProfile -File install.ps1 --no-claude
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 -File failed: $LASTEXITCODE" }
+
+          $bins = @(Get-ChildItem (Join-Path $appdata 'gillie\bin\*\gillie.exe'))
+          if ($bins.Count -ne 1) { throw "want one installed gillie.exe, found $($bins.Count)" }
+          $bin = $bins[0].FullName
+          $v = & $bin --version
+          if ($v -ne "gillie $env:VERSION") { throw "--version printed '$v', want 'gillie $env:VERSION'" }
+          $manifest = Join-Path $appdata 'gillie\gillie.json'
+          if ((Get-Content -Raw $manifest | ConvertFrom-Json).path -ne $bin) { throw "$manifest does not point at $bin" }
+          # no browser is connected here, so doctor exits non-zero; the install half must still be ok
+          $doc = (& $bin doctor 2>&1 | Out-String)
+          Write-Host $doc
+          foreach ($want in 'ok   manifest: ', 'ok   registry: ', "ok   binary: $bin") {
+            if (-not $doc.Contains($want)) { throw "doctor output lacks '$want'" }
+          }
+
+          # a binary that does not match SHA256SUMS must be refused before anything is written
+          $bad = Join-Path $root 'tampered'
+          Copy-Item -Recurse $rel $bad
+          Add-Content -Path (Join-Path $bad 'gillie-windows-x86_64.exe') -Value 'x'
+          $env:GILLIE_BASE_URL = $bad
+          $env:LOCALAPPDATA = Join-Path $root 'appdata-bad'
+          $out = (pwsh -NoProfile -File install.ps1 --no-claude 2>&1 | Out-String)
+          Write-Host $out
+          if ($LASTEXITCODE -eq 0) { throw 'install.ps1 accepted a tampered binary' }
+          if (-not $out.Contains('checksum mismatch')) { throw 'tampered binary refused without the checksum message' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'gillie')) { throw 'tampered install still wrote files' }
+
+          $env:LOCALAPPDATA = $appdata
+          & $bin uninstall --no-claude
+          if ($LASTEXITCODE -ne 0) { throw "uninstall failed: $LASTEXITCODE" }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [version, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: rel
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          Install or upgrade the companion, then the add-on (see the [README](https://github.com/$GITHUB_REPOSITORY#installation)).
+
+          Linux and macOS:
+
+          \`\`\`sh
+          curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sh
+          \`\`\`
+
+          Windows (PowerShell):
+
+          \`\`\`powershell
+          irm https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.ps1 | iex
+          \`\`\`
+
+          The scripts check the download against SHA256SUMS. To check a file yourself: \`sha256sum -c SHA256SUMS --ignore-missing\` and \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`.
+
+          The macOS and Windows binaries are not signed (macOS gets an ad-hoc signature only). The Linux binaries are static (musl).
+          EOF
+          gh release create "$GITHUB_REF_NAME" rel/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Gillie $VERSION" --notes-file notes.md

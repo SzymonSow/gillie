@@ -114,15 +114,49 @@ Gillie needs two parts, and they only work together: the **companion** (`gillie`
 
 ### 1. The companion
 
-There are no prebuilt binaries yet. Install a stable Rust toolchain from <https://rustup.rs>, then build the companion:
+Linux and macOS:
+
+```sh
+curl -fsSL https://github.com/SzymonSow/gillie/releases/latest/download/install.sh | sh
+```
+
+Windows, in PowerShell (a normal window, not an elevated one):
+
+```powershell
+irm https://github.com/SzymonSow/gillie/releases/latest/download/install.ps1 | iex
+```
+
+The script downloads the binary for your system from the latest [release](https://github.com/SzymonSow/gillie/releases), checks it against `SHA256SUMS`, refuses it on a mismatch, and runs `gillie install` (step 2). It needs no administrator rights. Run it again to upgrade. Options go to `gillie install`: `curl -fsSL <url> | sh -s -- --no-claude`, or in PowerShell set `$env:GILLIE_INSTALL_ARGS = "--no-claude"` first. `GILLIE_VERSION=v0.1.0` picks a release instead of the latest.
+
+The script does not put `gillie` on your `PATH`. For the `gillie doctor` and `gillie uninstall` commands below, use the binary path from the table in step 2, for example `~/.local/lib/gillie/gillie doctor`.
+
+<details>
+<summary><b>Verify it yourself, or build from source</b></summary>
+
+**By hand:** download your binary (`gillie-linux-x86_64`, `gillie-linux-aarch64`, `gillie-macos-universal` or `gillie-windows-x86_64.exe`) and `SHA256SUMS` from the release page, then:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing                      # macOS: shasum -a 256 -c SHA256SUMS --ignore-missing
+gh attestation verify gillie-linux-x86_64 --repo SzymonSow/gillie   # optional: built by this repo's release workflow
+chmod +x gillie-linux-x86_64 && ./gillie-linux-x86_64 install
+```
+
+The Linux binaries are static and run on any distribution. The macOS and Windows binaries are not signed. A file downloaded in a browser gets a mark that makes Windows SmartScreen warn and macOS Gatekeeper block it; the scripts avoid that (`curl` sets no quarantine flag, and `install.ps1` runs `Unblock-File`). See the macOS note below for a browser download.
+
+**From source:** install a stable Rust toolchain from <https://rustup.rs>, then:
 
 ```sh
 cargo install --locked --git https://github.com/SzymonSow/gillie
+gillie install
 ```
 
 The binary goes to `~/.cargo/bin` (`%USERPROFILE%\.cargo\bin` on Windows). That copy only serves as the installer.
 
-### 2. Register it
+</details>
+
+### 2. What `gillie install` does
+
+The install script runs it for you. After a build from source, run it yourself:
 
 ```sh
 gillie install
@@ -168,10 +202,10 @@ With either route, `gillie doctor` still prints a Flatpak warning. You can ignor
 <details>
 <summary><b>macOS</b></summary>
 
-A binary built with `cargo install` is not blocked by Gatekeeper. A downloaded binary carries the quarantine flag. Remove it before running `install`:
+The install script and `cargo install` give a binary that Gatekeeper does not block. A binary downloaded in a browser carries the quarantine flag. Remove it before running `install`:
 
 ```sh
-xattr -d com.apple.quarantine ./gillie
+xattr -d com.apple.quarantine ./gillie-macos-universal
 ```
 
 </details>

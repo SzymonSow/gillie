@@ -185,9 +185,10 @@ Every milestone ends with `make test` green on this machine (FireDragon 13.14, h
   - docs/INSTALL.md per OS with Flatpak and Snap notes; macOS and Windows companion paths;
   - the e2e suite green on stock Firefox 162.0 (`make test-e2e-firefox`) and on FireDragon (`make test`);
   - pushed to https://github.com/SzymonSow/gillie; CI (`.github/workflows/ci.yml`, pinned actions) green, including `cargo test` on macos-15 and windows-2025.
+- Ready-made companion binaries: `.github/workflows/release.yml` builds static Linux (x86_64, aarch64), universal macOS and Windows x86_64 binaries, `SHA256SUMS` and provenance attestations, smoke-tests `install.sh` / `install.ps1` on each OS, and on a `v*` tag publishes them as a GitHub Release. `make test-install-script` is green locally on Linux; the workflow has not run on GitHub yet.
 - Not verified: macOS and Windows end to end with Firefox; the Flatpak, Snap, Gatekeeper and MSIX notes; signing with real AMO keys.
 - Left for the owner:
-  - tag the submitted commit (`v0.1.0`) and push the tag;
+  - tag the submitted commit (`v0.1.0`) and push the tag; the tag also publishes the release with the binaries;
   - confirm the gecko id `gillie@gillie` (permanent on AMO);
   - the AMO account (2FA, Developer Agreement) and the listed submission through the Developer Hub form (docs/AMO.md, "Submission form: field by field"); unlisted signing (`make sign-unlisted`) is optional and not used for it;
   - 1280×800 listing screenshots;

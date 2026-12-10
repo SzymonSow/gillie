@@ -11,7 +11,39 @@ Requirements: Firefox 153 or newer (or a Firefox-based browser such as FireDrago
 
 ## 1. Get the companion
 
-Prebuilt binaries are not published yet, so build it from source with Rust (stable toolchain from <https://rustup.rs>):
+Each [release](https://github.com/SzymonSow/gillie/releases) carries ready-made binaries: `gillie-linux-x86_64` and `gillie-linux-aarch64` (static, any distribution), `gillie-macos-universal` (Apple silicon and Intel) and `gillie-windows-x86_64.exe`, plus `SHA256SUMS` and the two install scripts. The `release` workflow (`.github/workflows/release.yml`) builds them from the tagged commit and smoke-tests the scripts on every OS.
+
+**Linux and macOS:**
+
+```sh
+curl -fsSL https://github.com/SzymonSow/gillie/releases/latest/download/install.sh | sh
+```
+
+**Windows**, in PowerShell 5.1 or 7 (a normal window, not an elevated one):
+
+```powershell
+irm https://github.com/SzymonSow/gillie/releases/latest/download/install.ps1 | iex
+```
+
+The script picks the binary for your OS and CPU, downloads it with `SHA256SUMS` into a temporary folder, refuses it if the checksum does not match, and then runs `gillie install` (step 2) from there. It uses no `sudo` and no administrator rights, and it removes the temporary folder afterwards. Run it again to upgrade.
+
+- Options for `gillie install`: `curl -fsSL <url> | sh -s -- --no-claude`. Under `iex` there are no arguments, so set `$env:GILLIE_INSTALL_ARGS = "--no-claude"` first (or save the script and run `powershell -File install.ps1 --no-claude`).
+- `GILLIE_VERSION=v0.1.0` (`$env:GILLIE_VERSION` on Windows) installs that release instead of the latest.
+- The script does not put `gillie` on your `PATH`. For `doctor` and `uninstall` later, use the binary path from the table in step 2, for example `~/.local/lib/gillie/gillie doctor`.
+
+**Verify it yourself.** Download your binary and `SHA256SUMS` from the release page, then check and install by hand:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing          # macOS: shasum -a 256 -c SHA256SUMS --ignore-missing
+gh attestation verify gillie-linux-x86_64 --repo SzymonSow/gillie   # optional: proves the release workflow built it
+chmod +x gillie-linux-x86_64 && ./gillie-linux-x86_64 install
+```
+
+On Windows, compare `Get-FileHash gillie-windows-x86_64.exe` with its line in `SHA256SUMS`.
+
+The macOS and Windows binaries are not signed. See the macOS and Windows notes below for a binary downloaded in a browser.
+
+**Build from source** instead, with Rust (stable toolchain from <https://rustup.rs>):
 
 ```sh
 cargo install --locked --git https://github.com/SzymonSow/gillie
@@ -20,6 +52,8 @@ cargo install --locked --git https://github.com/SzymonSow/gillie
 This puts `gillie` in `~/.cargo/bin` (`%USERPROFILE%\.cargo\bin` on Windows). That copy is only the installer: the next step copies the binary to its own place, so `cargo uninstall` or `cargo clean` later cannot break the browser connection.
 
 ## 2. Register it
+
+The install script runs this for you. After a build from source, or a download by hand, run it yourself:
 
 ```sh
 gillie install
@@ -84,13 +118,15 @@ Flatpak and Snap setups are not covered by the automated tests. If `gillie docto
 
 ### macOS
 
-If you built the binary yourself with `cargo install`, Gatekeeper does not block it. A binary you downloaded carries the quarantine flag. Remove it before `install`:
+The binaries are not signed by a developer ID, only ad-hoc. `curl` sets no quarantine flag, so neither the install script nor `cargo install` runs into Gatekeeper. A binary downloaded in a browser carries the quarantine flag. Remove it before `install`:
 
 ```sh
-xattr -d com.apple.quarantine ./gillie
+xattr -d com.apple.quarantine ./gillie-macos-universal
 ```
 
 ### Windows
+
+The binary is not signed. A copy downloaded in a browser carries the downloaded-from-the-internet mark, and SmartScreen may warn when you start it: choose *More info*, then *Run anyway*, or run `Unblock-File` on it first. The install script runs `Unblock-File` itself.
 
 Run `gillie install` from a normal (not elevated) terminal: everything goes into your own profile and `HKCU`, and no administrator rights are needed. Each upgrade installs into a new versioned folder, because Windows cannot replace a running `.exe`. Older folders are removed once nothing uses them.
 
