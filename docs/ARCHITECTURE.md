@@ -175,10 +175,10 @@ Firefox spawns a new host process for every `connectNative`. That is why MCP↔h
 
 **Event page**
 - An open `connectNative` port exempts it from idle termination. This is source-verified: `hasActiveNativeAppPorts`, reset reason `"nativeapp"`.
-- `onDisconnect` first **aborts every in-flight and queued call** (all sessions: their results have nowhere to go, and the model has already been told they failed). Queued calls are dropped unexecuted; in-flight ones are aborted between steps and their content-side work is stopped with `__ffa.abort(id)` (§2.5). Then it reconnects with backoff: 100 ms, 300 ms, 1 s, 2 s, then 5 s (cap).
+- `onDisconnect` first **aborts every in-flight and queued call** (all sessions: their results have nowhere to go, and the model has already been told they failed). Queued calls are dropped unexecuted; in-flight ones are aborted between steps and their content-side work is stopped with `__ffa.abort(id)` (§2.5). Then it reconnects with backoff: 100 ms, 300 ms, 1 s, 2 s, 5 s, 10 s, then 30 s (cap). The backoff resets once a port stays up 5 s. A failing streak logs one warning, not one per attempt. While no port is up, `storage.session.ffaHost` holds the backoff step: the popup shows "Not connected" from it, and an event-page restart resumes the backoff instead of starting over.
 - `session_end` does the same for the calls of that one session before the group cleanup in §4.
 - An `alarms` watchdog (1 min) re-runs connect if the page woke without a port.
-- Each backoff retry also sets a one-shot reconnect alarm, and `runtime.onSuspend` sets one too. The parent can see a killed host and suspend the idle page before a slow child's retry alarm reaches it; the parent awaits `onSuspend`, so that alarm always lands (measured: with the retry alarm removed and a 3 s backoff, only `onSuspend` brings the host back).
+- Each backoff retry also sets a one-shot reconnect alarm, and `runtime.onSuspend` sets one too. The parent can see a killed host and suspend the idle page before a slow child's retry alarm reaches it; the parent awaits `onSuspend`, so that alarm always lands (measured: with the retry alarm removed and a 3 s backoff, only `onSuspend` brings the host back). The `onSuspend` alarm fires at the pending retry time, not sooner.
 - `runtime.onStartup` and `onInstalled` both connect.
 - State lives in `storage.session` so an event-page restart keeps it:
   - session→groupId and tab ownership;

@@ -34,7 +34,7 @@ function fakePort() {
 }
 
 const flush = () => new Promise((r) => setImmediate(r));
-const quiet = { error() {} };
+const quiet = { error() {}, warn() {} };
 
 function setup({ hello = async () => ({ type: "hello" }) } = {}) {
   const ports = [];
@@ -89,10 +89,11 @@ test("chunk frames are reassembled before onFrame", async () => {
   assert.equal(frames.length, 1);
 });
 
-test("backoff escalates 100, 300, 1000, 2000, 5000 and caps at 5000", () => {
+test("backoff escalates 100 ms to 30 s and caps at 30 s", () => {
+  assert.deepEqual(BACKOFF_MS, [100, 300, 1000, 2000, 5000, 10000, 30000]);
   const { p, ports, downs } = setup();
   p.start();
-  for (const [i, delay] of [...BACKOFF_MS, 5000, 5000].entries()) {
+  for (const [i, delay] of [...BACKOFF_MS, 30000, 30000].entries()) {
     ports.at(-1).drop();
     mock.timers.tick(delay - 1);
     assert.equal(ports.length, i + 1, `no reconnect before ${delay} ms`);
@@ -115,6 +116,60 @@ test("each scheduled retry is reported with its delay, so the page can arm a wak
   for (const d of [100, 300, 1000]) mock.timers.tick(d);
   assert.deepEqual(retries, [100, 300, 1000]);
   assert.equal(p.connected, true);
+});
+
+test("a missing companion warns once per outage, not per retry, and onUp ends the outage", () => {
+  const warns = [];
+  const ups = [];
+  let live = false;
+  const ports = [];
+  const p = createPort({
+    connect: () => {
+      const fp = fakePort();
+      ports.push(fp);
+      if (!live) queueMicrotask(() => fp.drop());
+      return fp;
+    },
+    hello: async () => ({}), onFrame() {}, onUp: () => ups.push(1), log: { error() {}, warn: (...a) => warns.push(a.join(" ")) },
+  });
+  p.start();
+  return (async () => {
+    for (const d of BACKOFF_MS) {
+      await flush();
+      mock.timers.tick(d);
+    }
+    await flush();
+    assert.equal(ports.length, BACKOFF_MS.length + 1);
+    assert.equal(warns.length, 1, "one warning for the whole outage");
+    assert.match(warns[0], /host exited/);
+    live = true;
+    mock.timers.tick(30000);
+    mock.timers.tick(4999);
+    assert.deepEqual(ups, [], "not up before 5 s");
+    mock.timers.tick(1);
+    assert.deepEqual(ups, [1]);
+    ports.at(-1).drop();
+    assert.equal(warns.length, 2, "a new outage warns again");
+    mock.timers.tick(100);
+    assert.equal(ports.length, BACKOFF_MS.length + 3, "and its backoff starts at 100 ms again");
+  })();
+});
+
+test("start(from) resumes the backoff of an earlier page life without warning again", () => {
+  const warns = [];
+  const retries = [];
+  const ports = [];
+  const p = createPort({
+    connect: () => (ports.push(fakePort()), ports.at(-1)),
+    hello: async () => ({}), onFrame() {}, onRetry: (ms, n) => retries.push([ms, n]),
+    log: { error() {}, warn: () => warns.push(1) },
+  });
+  p.start(5);
+  p.start();
+  assert.equal(ports.length, 1, "a watchdog start does not connect twice");
+  ports[0].drop();
+  assert.deepEqual(retries, [[BACKOFF_MS[5], 6]], "the seeded step is kept, not reset by start()");
+  assert.deepEqual(warns, [], "the outage was already logged before the restart");
 });
 
 test("backoff resets only after the port stayed up for 5 s", () => {

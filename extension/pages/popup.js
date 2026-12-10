@@ -42,11 +42,15 @@
   }
 
   async function render() {
-    const [l, s] = await Promise.all([browser.storage.local.get(LOCAL), browser.storage.session.get(["ffaSessions", "ffaStopped"])]);
+    const [l, s] = await Promise.all([browser.storage.local.get(LOCAL), browser.storage.session.get(["ffaSessions", "ffaStopped", "ffaHost"])]);
     const stopped = new Set(list(s.ffaStopped));
     const sids = Object.keys(s.ffaSessions ?? {});
-    $("head").dataset.state = l.paused ? "paused" : "running";
-    $("status").textContent = l.paused ? "Paused: Claude can't act in this browser" : `Running · ${sids.length} session${sids.length === 1 ? "" : "s"}`;
+    // background/main.js keeps ffaHost while the native companion is not connected
+    const down = !!s.ffaHost;
+    $("head").dataset.state = l.paused ? "paused" : down ? "down" : "running";
+    $("status").textContent = l.paused ? "Paused: Claude can't act in this browser" : down ? "Not connected"
+      : `Running · ${sids.length} session${sids.length === 1 ? "" : "s"}`;
+    $("host-row").hidden = !down;
     $("pause").textContent = l.paused ? "Resume" : "Pause";
     $("pause").className = l.paused ? "primary" : "";
     $("sessions").replaceChildren(...sids.map((sid) =>

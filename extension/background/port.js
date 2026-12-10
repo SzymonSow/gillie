@@ -1,16 +1,20 @@
 (() => {
   const ffa = (globalThis.__ffa ??= {});
-  const BACKOFF_MS = [100, 300, 1000, 2000, 5000];
+  const BACKOFF_MS = [100, 300, 1000, 2000, 5000, 10000, 30000];
   const STABLE_MS = 5000;
 
-  function createPort({ connect, hello, onFrame, onDown = () => {}, onRetry = () => {}, log = console }) {
+  function createPort({ connect, hello, onFrame, onDown = () => {}, onRetry = () => {}, onUp = () => {}, log = console }) {
     let port = null;
-    let upSince = 0;
     let attempt = 0;
     let timer = null;
+    // a missing companion fails every attempt; warn once per outage, not per retry
+    let outage = false;
     const assembler = ffa.chunks.createAssembler();
 
-    function start() {
+    // from: the backoff step an earlier event-page life reached, so a restart neither resets the backoff nor warns again
+    function start(from = 0) {
+      if (from > 0) outage = true;
+      attempt = Math.max(attempt, from);
       if (port || timer !== null) return;
       open();
     }
@@ -25,7 +29,13 @@
         return retry();
       }
       port = p;
-      upSince = Date.now();
+      // prior art reset the backoff on connect, so a host that dies right after start was respawned in a tight loop
+      setTimeout(() => {
+        if (port !== p) return;
+        attempt = 0;
+        outage = false;
+        onUp();
+      }, STABLE_MS);
       p.onDisconnect.addListener(() => down(p));
       p.onMessage.addListener((m) => receive(p, m));
       Promise.resolve()
@@ -45,16 +55,16 @@
       if (port !== p) return;
       port = null;
       assembler.clear();
-      // prior art reset the backoff on connect, so a host that dies right after start was respawned in a tight loop
-      if (Date.now() - upSince >= STABLE_MS) attempt = 0;
       onDown(p.error);
+      if (!outage) log.warn("Gillie: native companion not connected, retrying with backoff:", p.error?.message ?? "disconnected");
+      outage = true;
       retry();
     }
 
     function retry() {
       const delay = BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)];
       timer = setTimeout(open, delay);
-      onRetry(delay);
+      onRetry(delay, attempt);
     }
 
     function receive(p, m) {

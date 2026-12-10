@@ -5,6 +5,8 @@
   const WATCHDOG = "gillie-watchdog";
   const RECONNECT = "gillie-reconnect";
   const SWEEP = "gillie-sweep";
+  // set in storage.session while the companion is not connected: the popup shows it, and it carries the backoff across event-page restarts
+  const HOST = "ffaHost";
 
   const toolsP = fetch(browser.runtime.getURL("tools.json")).then((r) => r.arrayBuffer());
   const selfP = browser.management.getSelf();
@@ -129,17 +131,22 @@
     }
   }
 
+  let retryAt = 0;
   const port = ffa.port.createPort({
     connect: () => browser.runtime.connectNative(HOST_NAME),
     hello,
     onFrame,
-    onDown: (e) => {
+    onDown: () => {
       dispatcher.abortAll();
       ffa.testConfig = null;
-      console.warn("Gillie: native port down", e?.message ?? "");
     },
     // with no port open the event page may be suspended before the backoff timer fires; the alarm wakes it
-    onRetry: (ms) => browser.alarms.create(RECONNECT, { when: Date.now() + ms + 500 }),
+    onRetry: (ms, attempt) => {
+      retryAt = Date.now() + ms;
+      browser.alarms.create(RECONNECT, { when: retryAt + 500 });
+      browser.storage.session.set({ [HOST]: { attempt } }).catch(() => {});
+    },
+    onUp: () => browser.storage.session.remove(HOST).catch(() => {}),
   });
 
   Object.assign(ffa.policy.hooks, {
@@ -148,16 +155,16 @@
     send: (f) => port.send(f),
   });
 
-  browser.runtime.onStartup.addListener(port.start);
+  browser.runtime.onStartup.addListener(() => port.start());
   // session restore can bring groups back after the background started, so the startup sweep runs again a little later
   browser.runtime.onStartup.addListener(() => browser.alarms.create(SWEEP, { when: Date.now() + 5000 }));
-  browser.runtime.onInstalled.addListener(port.start);
+  browser.runtime.onInstalled.addListener(() => port.start());
   browser.alarms.onAlarm.addListener((a) => (a.name === SWEEP ? sweep() : (a.name === WATCHDOG || a.name === RECONNECT) && port.start()));
   // the parent can suspend the page (port already dead there) before a slow child's onRetry alarm reaches it; the parent
-  // awaits this listener, so this alarm lands first
-  browser.runtime.onSuspend.addListener(() => browser.alarms.create(RECONNECT, { when: Date.now() + 500 }));
+  // awaits this listener, so this alarm lands first; it keeps a pending backoff, so a missing companion is not retried at every wake
+  browser.runtime.onSuspend.addListener(() => browser.alarms.create(RECONNECT, { when: Math.max(retryAt, Date.now()) + 500 }));
   browser.alarms.create(WATCHDOG, { periodInMinutes: 1 });
-  port.start();
+  browser.storage.session.get(HOST).then((s) => port.start(s[HOST]?.attempt), () => port.start());
   // every background start: browser startup, extension (re)load, event-page restart (storage.session keeps live sessions mapped)
   sweep();
 })();

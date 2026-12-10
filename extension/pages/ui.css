@@ -110,6 +110,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 .state { display: flex; align-items: center; gap: 6px; }
 #dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 #head[data-state=paused] #dot { background: var(--warn); }
+#head[data-state=down] #dot { background: var(--danger); }
+#host-row { margin-top: var(--s3); }
 .who { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 #brand { font-size: 11px; font-weight: 600; color: var(--muted); }
 #status { font-size: 14px; font-weight: 650; }
