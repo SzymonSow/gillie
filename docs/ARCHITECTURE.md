@@ -110,8 +110,8 @@ Firefox ──spawns via connectNative──> Gillie (host) <┘               o
 - `manifest_version: 3`, `background.scripts` as an ordered list of **classic** scripts (no `type: "module"`, §1.3). Firefox does not support `service_worker`.
 - `browser_specific_settings.gecko`:
   - `id: "gillie@gillie"`.
-  - `strict_min_version: "153.0"` in the dev and trusted flavors. That gives `InjectionResult.documentId`, `target.documentIds` and `userScripts.execute` with no feature-detect branches. FireDragon is 161.
-  - The `amo` flavor (`extension-amo/build.mjs`) sets `"140.0"` and drops `userScripts`. Feature detection covers what 140–151 lack: without MV3 `tabs.captureTab` (Firefox 152) screenshots, zoom and GIF recording return `unsupported` and the click-approval thumbnail is left out; the other tools work (ADR-20).
+  - `strict_min_version: "153.0"` in every flavor (153 is the current ESR). That gives `InjectionResult.documentId`, `target.documentIds` and `userScripts.execute` with no feature-detect branches. FireDragon is 161.
+  - The `amo` flavor (`extension-amo/build.mjs`) sets it explicitly and drops `userScripts` (ADR-20).
 - `permissions`: `nativeMessaging, scripting, tabs, tabGroups, webNavigation, webRequest, storage, alarms, downloads, notifications`.
 - `optional_permissions`: `userScripts` (dev and trusted flavors only; the `amo` flavor removes it), `clipboardRead`.
 - `host_permissions: ["<all_urls>"]`.

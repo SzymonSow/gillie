@@ -7,7 +7,7 @@ Gillie has two parts, and you need both:
 
 The add-on alone cannot reach your MCP client, and the companion alone cannot see the browser. Install the companion first, then the add-on, then restart your MCP client.
 
-Requirements: Firefox 140 or newer (or a Firefox-based browser such as FireDragon, LibreWolf or Waterfox), and an MCP client.
+Requirements: Firefox 153 or newer (or a Firefox-based browser such as FireDragon, LibreWolf or Waterfox), and an MCP client.
 
 ## 1. Get the companion
 

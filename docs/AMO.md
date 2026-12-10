@@ -14,7 +14,7 @@ Everything needed to submit the `amo` flavor: the build, the source archive, the
 | Script | `extension-amo/build.mjs`; signing `extension-amo/sign.sh` with web-ext pinned in `extension-amo/sign/` |
 
 The xpi holds the files of `extension/` that git tracks or would track (`git ls-files -co --exclude-standard`, the same list the source archive takes, so an ignored editor or OS file never ships), byte for byte, except `manifest.json`, where the build changes three things:
-- `browser_specific_settings.gecko.strict_min_version` becomes `"140.0"` (ESR 140); `extension/` itself stays at 153 for FireDragon and development.
+- `browser_specific_settings.gecko.strict_min_version` is set to `"153.0"` (ESR 153, the current ESR; ESR 140 stopped getting updates with 140.17.0). That is the same floor as `extension/`, set explicitly so a later bump of the development build does not move the AMO one.
 - `browser_specific_settings.gecko.data_collection_permissions` is set to `{"required": ["websiteContent", "browsingActivity", "websiteActivity"]}` (section 5).
 - `userScripts` is removed from `optional_permissions` (AMO policy reserves it for user-script managers). The key goes away when nothing else is left in it.
 
@@ -22,7 +22,7 @@ The build refuses a manifest with `experiment_apis`; the trusted flavor (`make x
 
 **Reproducible.** Files are zipped in sorted order with no directory entries, no extra fields, mode 0644 (0755 if executable) and a fixed mtime of 2026-01-01 00:00 UTC (`SOURCE_DATE_EPOCH` overrides it). Two builds of the same tree give the same sha256, and so does a build from the unpacked source archive. `make amo-repro` checks the second claim (unpack into a temp dir under `dist/`, rebuild there, compare); `make sign-unlisted` and the CI `amo` job run it before anything is uploaded.
 
-**Feature detection down to 140.** `userScripts.execute` is reached only after `browser.userScripts?.execute` and `permissions.contains` both pass, so in this flavor it is dead code. JS built-ins used are all available in 133 or earlier. Measured on stock Firefox with the amo xpi (section 9): on 140–151 MV3 extensions have no `tabs.captureTab` at all, even with `<all_urls>` granted; it first appears in 152. `background/capture.js` checks for it: on 140–151 `computer` `screenshot`/`zoom` and `gif_creator` return `unsupported` with that reason, and the click-approval window shows no thumbnail. Everything else works.
+**Every supported Firefox has the full tool set.** Each API the build calls exists in 153, including MV3 `tabs.captureTab`, which first appears in 152 (measured on stock Firefox, section 9). The one feature-detected call is `userScripts.execute`: it is reached only after `browser.userScripts?.execute` and `permissions.contains` both pass, so in this flavor it is dead code.
 
 ## 2. Source submission (build instructions)
 
@@ -56,7 +56,7 @@ cargo build --release --locked  # the companion: target/release/gillie (section 
 >
 > **javascript_tool (string execution).** One tool, `javascript_tool`, runs a JavaScript string that the agent sends in an agent tab's page context (`scripting.executeScript` with `world: "MAIN"`; the injected function compiles the string with `Function`/`AsyncFunction`). It is **off by default** and stays off until the user ticks the JavaScript checkbox in the toolbar popup ("Off by default. Used by the javascript_tool in agent tabs only."); until then the call is refused with `js_disabled` before anything is injected. It only targets agent tabs that already passed the site approval, runs in the page's world (not the extension's), and its results are redacted for tokens and secrets by default. The two `DANGEROUS_EVAL` linter warnings point at this code (`background/tools.js`). Where the strings come from: they are written by the AI model the user chose (for example Anthropic's Claude) and relayed by the user's local MCP client through the companion; page content the model has read can influence what it writes. The extension itself fetches nothing and its own code never changes. The safeguards are the ones above: off by default and enabled by the user, approved agent tabs only, the page's world without extension privileges, the page CSP respected, results redacted, no `userScripts`. If you prefer the tool out of the listed build, tell us and we remove it there.
 >
-> **Linter warnings** (0 errors; the list is pinned in `tools/amo-lint/expected-amo.txt` and `make amo-lint-amo` fails on any other): `DANGEROUS_EVAL` ×2 (above); `UNSAFE_VAR_ASSIGNMENT` ×2 in `vendor/Readability.js` (Mozilla's own Readability, unmodified; it sets `innerHTML` on a detached document it created itself); `INCOMPATIBLE_API`/`ANDROID_INCOMPATIBLE_API` ×4 for `userScripts.execute` (feature-detected and unreachable here: this build does not request the `userScripts` permission); `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION` (`data_collection_permissions` on Android needs 142; the add-on is desktop-only, because native messaging to a local companion does not exist on Android).
+> **Linter warnings** (0 errors; the list is pinned in `tools/amo-lint/expected-amo.txt` and `make amo-lint-amo` fails on any other): `DANGEROUS_EVAL` ×2 (above); `UNSAFE_VAR_ASSIGNMENT` ×2 in `vendor/Readability.js` (Mozilla's own Readability, unmodified; it sets `innerHTML` on a detached document it created itself).
 >
 > **Sources.** Nothing is minified, bundled or transpiled. `vendor/pw-roleutils.js` is our own code derived from Playwright v1.65.2 source (Apache-2.0), please review it as first-party code: types erased, modules wrapped in IIFEs, `shadowRoot`/`assignedSlot` reads rewritten so closed shadow roots are walked, redacted fields kept out of accessible names; `tools/vendor.mjs` regenerates it from the pinned upstream files (URLs and sha256 in `vendor/NOTICE`). `vendor/Readability.js` and `vendor/Readability-readerable.js` are the Mozilla Readability 0.6.0 release files, unmodified. `vendor/gifenc.js` is gifenc 1.0.3 `dist/gifenc.js` (https://raw.githubusercontent.com/mattdesl/gifenc/v1.0.3/dist/gifenc.js), unmodified between two marker lines, with only an IIFE header and footer added. The attached source archive rebuilds the identical xpi with `make xpi-amo`, and `node tools/vendor.mjs --check` verifies every vendored file against its pinned upstream sha256.
 >
@@ -127,7 +127,7 @@ Same in both languages: category "Developer Tools" (secondary "Other"); tags `au
 >
 > **Private by design.** No account, no analytics, no telemetry. Page content goes only to the companion app on your computer and to the agent you run.
 >
-> **Requirements.** The free, open-source Gillie companion for Linux (macOS and Windows builds are experimental and not yet tested), which you install with the Rust toolchain (cargo), and an MCP client such as Claude Code. Setup: https://github.com/SzymonSow/gillie. Screenshots, zoom and GIF recording need Firefox 152 or later.
+> **Requirements.** The free, open-source Gillie companion for Linux (macOS and Windows builds are experimental and not yet tested), which you install with the Rust toolchain (cargo), and an MCP client such as Claude Code. Setup: https://github.com/SzymonSow/gillie.
 >
 > Gillie is an independent open-source project, not affiliated with Anthropic or Mozilla. Claude is a trademark of Anthropic.
 
@@ -150,7 +150,7 @@ Same in both languages: category "Developer Tools" (secondary "Other"); tags `au
 >
 > **Prywatność od początku.** Bez konta, bez analityki, bez telemetrii. Treść stron trafia tylko do aplikacji towarzyszącej na Twoim komputerze i do agenta, którego uruchamiasz.
 >
-> **Wymagania.** Darmowa aplikacja towarzysząca Gillie o otwartym kodzie dla Linuksa (wersje na macOS i Windows są eksperymentalne i jeszcze nieprzetestowane), instalowana narzędziami Rusta (cargo), oraz klient MCP, np. Claude Code. Instalacja: https://github.com/SzymonSow/gillie. Zrzuty ekranu, powiększenie i nagrywanie GIF wymagają Firefoksa 152 lub nowszego.
+> **Wymagania.** Darmowa aplikacja towarzysząca Gillie o otwartym kodzie dla Linuksa (wersje na macOS i Windows są eksperymentalne i jeszcze nieprzetestowane), instalowana narzędziami Rusta (cargo), oraz klient MCP, np. Claude Code. Instalacja: https://github.com/SzymonSow/gillie.
 >
 > Gillie to niezależny projekt open source, niezwiązany z Anthropic ani Mozillą. Claude jest znakiem towarowym Anthropic.
 
@@ -180,15 +180,14 @@ make sign-unlisted
 ## 9. Checked so far
 
 - `make xpi-amo` twice: same sha256. `make amo-repro`: the build from the unpacked source archive gives the same sha256; an ignored `extension/.notes.swp` and `.DS_Store` stay out of the xpi; a tampered xpi fails the check. `cargo check --locked --offline --release` passes in the unpacked archive.
-- `make amo-lint-amo`: 0 errors, 9 warnings, 0 notices, all explained in section 3 and pinned in `tools/amo-lint/expected-amo.txt`; with one entry removed from that list the run exits 1.
-- `tests/e2e/amo.test.mjs` (part of `make test-e2e` and `make test-e2e-firefox`) installs the built amo xpi itself: flavor `amo`, `userScripts` absent, `read_page`, `js_disabled` by default, and `computer screenshot` returns an image on 152+ or `unsupported` naming `captureTab` before that. Green on FireDragon, stock 162.0 and, run by hand with `GILLIE_FIREFOX`, 140.17.0esr (the `unsupported` path).
-- The amo xpi on stock Firefox 140.17.0esr and 162.0 through the e2e harness (temporary install, real companion): it installs, the host connects, `tabs_context_mcp`, `navigate`, `read_page`, `get_page_text` work, `javascript_tool` returns `js_disabled` by default. `computer screenshot` works on 162; on 140 it failed with `browser.tabs.captureTab is not a function` before the feature detection (MV3 `captureTab` appears in 152; checked on 146, 151, 152, 153, 156). Since then `capture.js` returns `unsupported` there (`tests/js/gif.test.mjs`), confirmed on 140 by `tests/e2e/amo.test.mjs`. 140 ESR is not pinned in `tools/fetch-firefox.mjs`, so CI runs only 162.
+- `make amo-lint-amo`: 0 errors, 4 warnings, 0 notices, all explained in section 3 and pinned in `tools/amo-lint/expected-amo.txt`; with one entry removed from that list the run exits 1.
+- `tests/e2e/amo.test.mjs` (part of `make test-e2e` and `make test-e2e-firefox`) installs the built amo xpi itself: flavor `amo`, `userScripts` absent, `read_page`, `js_disabled` by default, and `computer screenshot` returns an image. Green on FireDragon and stock 162.0.
+- The amo xpi on stock Firefox 162.0 through the e2e harness (temporary install, real companion): it installs, the host connects, `tabs_context_mcp`, `navigate`, `read_page`, `get_page_text` and `computer screenshot` work, `javascript_tool` returns `js_disabled` by default. MV3 `tabs.captureTab` first appears in 152 (with the earlier 140 floor, 140.17.0esr failed with `browser.tabs.captureTab is not a function`; checked on 140, 146, 151, 152, 153, 156), one reason the floor is now 153.
 - `make sign-unlisted` without keys exits 2 and does nothing; with dummy keys inside a network-less namespace the whole chain up to web-ext's upload runs. It has never been run with real keys.
 
 ## 10. Open before upload
 
 - **Hard precondition:** push the commit the xpi is built from to https://github.com/SzymonSow/gillie and tag it (`v<version>`) before `make sign-unlisted`, so the homepage, the listing and the reviewer notes point at the companion code that was submitted. The source archive carries the companion source either way.
 - The AMO API keys and the first `make sign-unlisted` run (the owner's).
-- Firefox 140 (known, cosmetic): `navigate` reports "Navigated to about:blank" although the tab loaded the URL; 162 reports the URL.
 - The `javascript_tool` description in `tools.json` still says the `userScripts` permission bypasses a strict CSP; in this flavor the `csp_blocked` message says the build cannot bypass it. Changing the description changes `tools_hash` for every flavor, so it is left as is.
-- Resolved in M6: captureTab feature detection, `unlimitedStorage` removed from the manifest, the hello frame reports `flavor: "amo"`.
+- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there, `unlimitedStorage` removed from the manifest, the hello frame reports `flavor: "amo"`.

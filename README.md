@@ -11,7 +11,7 @@
   <a href="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="#status"><img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-orange"></a>
-  <a href="#compatibility"><img alt="Firefox 140+" src="https://img.shields.io/badge/Firefox-140%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
+  <a href="#compatibility"><img alt="Firefox 153+" src="https://img.shields.io/badge/Firefox-153%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
   <a href="https://modelcontextprotocol.io"><img alt="MCP stdio server" src="https://img.shields.io/badge/MCP-stdio%20server-8A2BE2"></a>
   <a href="#development"><img alt="Rust edition 2024" src="https://img.shields.io/badge/Rust-edition%202024-B7410E?logo=rust&logoColor=white"></a>
   <a href="#installation"><img alt="Platforms: Linux, macOS, Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey"></a>
@@ -95,8 +95,7 @@ The local socket is a Unix socket on Linux and macOS. On Windows it is a loopbac
 
 | Browser | Status |
 |---|---|
-| Firefox 152 or newer | Full tool set. The end-to-end suite passes on Firefox 162.0. Input is synthetic, see the note below. |
-| Firefox 140 to 151 (ESR 140) | Installs from the AMO build. Screenshots, zoom and `gif_creator` return `unsupported`, because they need Firefox 152. |
+| Firefox 153 or newer (ESR 153 included) | Full tool set. The end-to-end suite passes on Firefox 162.0. Input is synthetic, see the note below. |
 | FireDragon | The development browser. The end-to-end suite passes. Trusted input needs the `make xpi-trusted` build and `extensions.experiments.enabled=true` in `about:config` (FireDragon and other builds that allow unsigned add-ons only). |
 | LibreWolf, Waterfox | Supported. On Linux, `gillie install` also writes the manifest into `~/.librewolf` and `~/.waterfox` if they exist. If you install one of them later, run `gillie install` again. Not covered by automated tests. |
 | Firefox as Flatpak or Snap | Works through the WebExtensions portal, with extra steps for Flatpak. Not covered by automated tests. See [docs/INSTALL.md](docs/INSTALL.md#per-os-notes). |
@@ -193,7 +192,7 @@ When Gillie is listed on AMO, you will install it from there. Until then, build 
 ```sh
 git clone https://github.com/SzymonSow/gillie
 cd gillie
-make xpi-amo    # dist/gillie-amo.xpi, for Firefox 140 and newer
+make xpi-amo    # dist/gillie-amo.xpi, for Firefox 153 and newer
 make xpi        # dist/gillie.xpi, the development build for Firefox 153 and newer
 ```
 
@@ -255,7 +254,7 @@ The agent cannot see your own tabs. It calls `request_user_tab`, and Firefox sho
 Password, one-time-code and card fields always ask for a fresh *Allow once*, even on a site you have allowed. An *Always allow* grant does not cover them.
 
 **"Record a GIF of the checkout flow on staging."**
-`gif_creator` captures a frame for each `computer` and `navigate` call and exports an animated GIF (Firefox 152 or newer).
+`gif_creator` captures a frame for each `computer` and `navigate` call and exports an animated GIF.
 
 If you do not answer an approval window within 120 seconds, the request counts as denied. **Pause** in the toolbar popup stops all agents at once. **Stop** halts one session until the agent starts it again.
 
@@ -365,13 +364,6 @@ Start with `gillie doctor`. It prints `ok`, `warn` or `FAIL` for each part of th
 <summary><b>Clicks return <code>[effect: none]</code></b></summary>
 
 Stock Firefox only allows synthetic input, and some pages ignore it. Ask the agent to use `form_input`, the Enter key or a `ref` from `read_page` instead of repeating the click.
-
-</details>
-
-<details>
-<summary><b>Screenshots, zoom or GIFs return <code>unsupported</code></b></summary>
-
-These features need Firefox 152 or newer. Firefox ESR 140 returns `unsupported` for them.
 
 </details>
 

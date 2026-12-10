@@ -172,7 +172,6 @@
     switch (ctx.args.action) {
       case "start_recording": {
         const options = checkOptions(ctx.args.options);
-        ffa.capture.needCapture();
         Object.assign(r, { on: true, options, frames: [] });
         const blob = await capture(ctx, tab).catch(() => (ctx.check(), null));
         if (blob) push(r, { blob });

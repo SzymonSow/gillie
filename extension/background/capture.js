@@ -31,14 +31,7 @@
       throw err("bad_args", "scale must be a number between 0.1 and 1");
   };
 
-  // MV3 tabs.captureTab arrived in Firefox 152; the amo flavor still installs on ESR 140
-  function needCapture() {
-    if (typeof browser.tabs.captureTab !== "function")
-      throw err("unsupported", "this Firefox has no tabs.captureTab (Firefox 152 or later), so screenshots, zoom and GIF recording are unavailable; the other tools work");
-  }
-
   async function capturable(ctx) {
-    needCapture();
     const tab = await ffa.sessions.agentTab(ctx, ctx.args.tabId, { permClass: "read", url: null });
     const win = await browser.windows.get(tab.windowId);
     if (win.state === "minimized")
@@ -123,7 +116,6 @@
     shoot,
     viewport,
     frameOf,
-    needCapture,
     shot: (id) => (Date.now() - (shots.get(id)?.at ?? -Infinity) <= SS_TTL_MS ? shots.get(id) : null),
     forget: (tabId) => frames.delete(tabId),
   };

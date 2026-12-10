@@ -28,8 +28,7 @@ globalThis.OffscreenCanvas = class {
 };
 const JPEG = "data:image/jpeg;base64,/9j/AA==";
 globalThis.browser = { tabs: { getZoom: async () => 1, captureTab: async () => JPEG } };
-const { needCapture } = require("../../extension/background/capture.js");
-ffa.capture = { viewport: async () => ({ w: 1280, h: 720 }), frameOf: () => ({ width: 800, height: 450 }), needCapture };
+ffa.capture = { viewport: async () => ({ w: 1280, h: 720 }), frameOf: () => ({ width: 800, height: 450 }) };
 const tab = { id: 5 };
 const ctx = (args, tool = "gif_creator", session = "s1") => ({ session, tool, args, race: (p) => p, check() {} });
 
@@ -140,14 +139,4 @@ test("export with coordinate drops the GIF through the upload path", async () =>
   assert.equal(ops[0].op, "files");
   assert.equal(ops[0].files[0].type, "image/gif");
   assert.equal(frames(Uint8Array.fromBase64(ops[0].files[0].b64)), 6);
-});
-
-test("start_recording on a Firefox without tabs.captureTab (ESR 140-151) is unsupported, not a TypeError", async () => {
-  const { captureTab } = browser.tabs;
-  delete browser.tabs.captureTab;
-  try {
-    await assert.rejects(gif.tool(ctx({ action: "start_recording" }, "gif_creator", "s9"), tab, {}), { code: "unsupported", message: /Firefox 152/ });
-  } finally {
-    browser.tabs.captureTab = captureTab;
-  }
 });

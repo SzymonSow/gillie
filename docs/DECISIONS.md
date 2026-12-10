@@ -277,14 +277,14 @@ Format: **Decision**, then **Rejected** alternatives with the reason for each, t
 - **Proxy-file sideloading into the profile.** Unverified, and not portable to stock Firefox.
 - **Selenium or geckodriver.** Dependencies.
 
-### ADR-20: `strict_min_version` 153 for dev and trusted, 140 for the `amo` flavor
+### ADR-20: `strict_min_version` 153 for every flavor
 
 **Decision**
 - 153 gives `documentId`, `target.documentIds` and `userScripts.execute` with no branches. FireDragon is 161.
-- The `amo` flavor sets 140 (ESR 140, which has `data_collection_permissions`). A probe over 140–162 showed MV3 `tabs.captureTab` first in 152, so on 140–151 screenshots, zoom and GIF recording return `unsupported` (feature-detected) and the rest works. Known on 140: `navigate` reports `about:blank` as the landing URL although the tab loaded the page.
+- The `amo` flavor set 140 (ESR 140) until 2026-12-10; it now sets 153 too (owner decision). ESR 140 stopped getting updates with 140.17.0 (2026-09-29) and 153 is the current ESR. A probe over 140–162 showed MV3 `tabs.captureTab` first in 152, so the 140 floor carried a mode without screenshots, zoom and GIF recording that no updated Firefox needs; the feature detection for it is removed.
 
 **Rejected**
-- **153 forever.** That drops ESR 140 users. The claim in one proposal that "ESR 153 is current" is unsupported.
+- **Keeping 140 for `amo`.** ESR 140 is end-of-life, and the floor cost 5 linter warnings and the degraded capture mode.
 - **Below 128.** No MAIN world. Below 138/139 there are no tab groups.
 
 ### ADR-21: No in-page agent overlay
@@ -507,7 +507,6 @@ Format: **Decision**, then **Rejected** alternatives with the reason for each, t
 
 **Rejected**
 - **Dropping `javascript_tool` from AMO.** It breaks parity, and the opt-in is reviewable.
-- **Raising the `amo` minimum to 152.** It drops ESR 140 users for three capture tools.
 - **Overlapped-I/O named pipes.** Much more unsafe code for the same token and user checks.
 
 ---

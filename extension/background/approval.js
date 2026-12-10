@@ -9,7 +9,7 @@
   const pageUrl = () => browser.runtime.getURL(PAGE);
 
   async function thumbnail(tabId) {
-    const shot = browser.tabs.captureTab?.(tabId, { format: "jpeg", quality: 60 }).catch(() => null) ?? null;
+    const shot = browser.tabs.captureTab(tabId, { format: "jpeg", quality: 60 }).catch(() => null);
     return Promise.race([shot, new Promise((r) => setTimeout(r, 1500, null))]);
   }
 

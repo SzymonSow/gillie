@@ -162,7 +162,7 @@ Every milestone ends with `make test` green on this machine (FireDragon 13.14, h
 **Scope**
 - Final name without "Claude". Rename the host name, gecko id, MCP server name, group title and paths in one change.
 - `amo` flavor:
-  - `strict_min_version` 140 with feature detection;
+  - `strict_min_version` 153 (current ESR);
   - no `userScripts`;
   - `javascript_tool` policy decided (opt-in or dropped);
   - `data_collection_permissions`.
@@ -179,7 +179,7 @@ Every milestone ends with `make test` green on this machine (FireDragon 13.14, h
 **Status (2026-12-09): done locally; publishing waits for the owner.**
 - Done and checked on this machine:
   - name Gillie everywhere (`product.json` plus `tools/rename.mjs`; ADR-26);
-  - `amo` flavor: 140 minimum with captureTab feature detection, no `userScripts`, `javascript_tool` opt-in and off by default, `data_collection_permissions`;
+  - `amo` flavor: 153 minimum (current ESR), no `userScripts`, `javascript_tool` opt-in and off by default, `data_collection_permissions`;
   - `make amo-lint-amo` 0 errors, every warning explained in docs/AMO.md;
   - reproducible xpi and source archive; reviewer notes, listing (EN/PL), privacy policy;
   - docs/INSTALL.md per OS with Flatpak and Snap notes; macOS and Windows companion paths;

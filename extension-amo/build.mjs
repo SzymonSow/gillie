@@ -23,7 +23,7 @@ const DATA_COLLECTION = { required: ['websiteContent', 'browsingActivity', 'webs
 export function manifestFor(base) {
   const m = structuredClone(base);
   const gecko = m.browser_specific_settings.gecko;
-  gecko.strict_min_version = '140.0';
+  gecko.strict_min_version = '153.0';
   gecko.data_collection_permissions = DATA_COLLECTION;
   // AMO policy reserves userScripts for user-script managers (DECISIONS.md ADR-16)
   const opt = (m.optional_permissions ?? []).filter((p) => p !== 'userScripts');
