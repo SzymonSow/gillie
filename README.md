@@ -321,7 +321,7 @@ Your client also lists two diagnostic tools, `__noop` and `_ax_probe`. They work
 - It does not accept approvals answered in Claude Code unless you turn that on in the popup, and never for protected fields.
 - It does not run on Android or in private windows.
 
-**Privacy:** Gillie works only between the agent and the browser on your own computer. It has no accounts, no server of its own, no telemetry and no analytics. Only your user and the per-instance random token can reach the companion. On Linux and macOS the socket also lives in a folder that only your user can open.
+**Privacy:** Gillie has no accounts, no server of its own, no telemetry and no analytics: the add-on talks only to the companion on your own computer. What the agent reads goes from there to your MCP client and on to its AI model provider (for Claude Code, Anthropic); see the [privacy policy](docs/AMO.md#5-data-collection-and-privacy). Only your user and the per-instance random token can reach the companion. On Linux and macOS the socket also lives in a folder that only your user can open.
 
 ## Troubleshooting
 
