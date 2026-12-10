@@ -15,15 +15,16 @@ fail() {
 }
 sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
+case $(uname -s)/$(uname -m) in
+    Linux/x86_64) asset=gillie-linux-x86_64 ;;
+    Linux/aarch64) asset=gillie-linux-aarch64 ;;
+    Darwin/*) asset=gillie-macos-universal ;;
+    *) fail "unsupported host $(uname -s)/$(uname -m)" ;;
+esac
+
 if [ $# -ge 1 ]; then
     rel=$(cd "$1" && pwd)
 else
-    case $(uname -s)/$(uname -m) in
-        Linux/x86_64) asset=gillie-linux-x86_64 ;;
-        Linux/aarch64) asset=gillie-linux-aarch64 ;;
-        Darwin/*) asset=gillie-macos-universal ;;
-        *) fail "unsupported host $(uname -s)/$(uname -m)" ;;
-    esac
     rel=$work/release
     mkdir "$rel"
     cp "$root/target/release/gillie" "$rel/$asset"
@@ -73,7 +74,10 @@ printf '%s\n' "$out" | grep -q "checksum mismatch" || fail "tampered binary refu
 # a second line for the asset in SHA256SUMS is refused, not silently resolved
 dup=$work/dup
 cp -R "$rel" "$dup"
-grep 'gillie-' "$dup/SHA256SUMS" | head -n 1 >>"$dup/SHA256SUMS"
+# the host's own asset: a duplicate of another asset's line is rightly ignored
+line=$(grep " \*\{0,1\}$asset\$" "$dup/SHA256SUMS") || fail "test setup: no SHA256SUMS line for $asset"
+printf '%s\n' "$line" >>"$dup/SHA256SUMS"
+[ "$(grep -c " \*\{0,1\}$asset\$" "$dup/SHA256SUMS")" -eq 2 ] || fail "test setup: no SHA256SUMS line for $asset"
 if out=$(run_install dup "$dup" 2>&1); then fail "install.sh accepted a duplicated SHA256SUMS line: $out"; fi
 printf '%s\n' "$out" | grep -q "exactly one sha256 line" || fail "duplicated SHA256SUMS line refused without the message: $out"
 
