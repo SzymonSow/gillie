@@ -5,22 +5,17 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { PINS, GIFENC_WRAP, SHADOW_PATCHES, SLOT_PATCHES, SENSITIVE_GUARD } from "../../tools/vendor.mjs";
+import { PINS, SHADOW_PATCHES, SLOT_PATCHES, SENSITIVE_GUARD } from "../../tools/vendor.mjs";
 
 const dir = new URL("../../extension/vendor/", import.meta.url);
 const read = (f) => readFileSync(new URL(f, dir), "utf8");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const require = createRequire(import.meta.url);
 
-test("Readability and its readerable check are byte-identical to the pins", () => {
+test("Readability, its readerable check and gifenc are byte-identical to the pins", () => {
   assert.equal(sha(read("Readability.js")), PINS.readability.sha256);
   assert.equal(sha(read("Readability-readerable.js")), PINS.readerable.sha256);
-});
-
-test("gifenc is the pinned upstream build between the fixed wrapper", () => {
-  const g = read("gifenc.js");
-  assert.ok(g.startsWith(GIFENC_WRAP[0]) && g.endsWith(GIFENC_WRAP[1]));
-  assert.equal(sha(g.slice(GIFENC_WRAP[0].length, -GIFENC_WRAP[1].length)), PINS.gifenc.sha256);
+  assert.equal(sha(read("gifenc.js")), PINS.gifenc.sha256);
 });
 
 test("pw-roleutils is a classic script with every shadowRoot and assignedSlot read patched", () => {

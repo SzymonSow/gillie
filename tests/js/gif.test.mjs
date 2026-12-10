@@ -1,10 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { runInThisContext } from "node:vm";
 
 const require = createRequire(import.meta.url);
 require("../../extension/background/dispatch.js");
-require("../../extension/vendor/gifenc.js");
+require("../../extension/background/gifenc-shim.js");
+// as in the background page: the unmodified CommonJS build run as a classic script, after the shim
+runInThisContext(readFileSync(new URL("../../extension/vendor/gifenc.js", import.meta.url), "utf8"));
 require("../../extension/background/upload.js");
 const gif = require("../../extension/background/gif.js");
 const ffa = globalThis.__ffa;

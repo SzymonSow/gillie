@@ -64,6 +64,7 @@
       "background/sessions.js",
       "background/listeners.js",
       "background/capture.js",
+      "background/gifenc-shim.js",
       "vendor/gifenc.js",
       "background/upload.js",
       "background/gif.js",

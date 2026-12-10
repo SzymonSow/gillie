@@ -48,8 +48,8 @@ limitations under the License.
 3. gifenc.js: gifenc 1.0.3, https://github.com/mattdesl/gifenc, MIT License
   https://raw.githubusercontent.com/mattdesl/gifenc/v1.0.3/dist/gifenc.js
     sha256 ab1ff6a05a05ddb85f642ae4c3f96d9e69e56fcfc472982172b088344e0fdb59
-  The upstream CommonJS build is kept byte-identical and wrapped in an IIFE that supplies `exports`
-  and publishes it as globalThis.__ffa.gifenc (ESM/CommonJS only upstream, no classic build).
+  Unmodified. Upstream ships no classic-script build, so the extension loads this CommonJS build as a
+  classic script right after its own background/gifenc-shim.js, which supplies the global `exports` it fills.
 
 --- gifenc LICENSE.md ---
 The MIT License (MIT)
