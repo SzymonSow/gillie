@@ -25,17 +25,17 @@ curl -fsSL https://github.com/SzymonSow/gillie/releases/latest/download/install.
 irm https://github.com/SzymonSow/gillie/releases/latest/download/install.ps1 | iex
 ```
 
-The script picks the binary for your OS and CPU, downloads it with `SHA256SUMS` into a temporary folder, refuses it if the checksum does not match, and then runs `gillie install` (step 2) from there. It uses no `sudo` and no administrator rights, and it removes the temporary folder afterwards. Run it again to upgrade.
+The script picks the binary for your OS and CPU, downloads it with `SHA256SUMS` over HTTPS into a temporary folder, refuses it if the checksum does not match, and then runs `gillie install` (step 2) from there. It uses no `sudo` and no administrator rights, and it removes the temporary folder afterwards. Run it again to upgrade.
 
-- Options for `gillie install`: `curl -fsSL <url> | sh -s -- --no-claude`. Under `iex` there are no arguments, so set `$env:GILLIE_INSTALL_ARGS = "--no-claude"` first (or save the script and run `powershell -File install.ps1 --no-claude`).
-- `GILLIE_VERSION=v0.1.0` (`$env:GILLIE_VERSION` on Windows) installs that release instead of the latest.
+- Options for `gillie install`: `curl -fsSL <url> | sh -s -- --no-claude`. Under `iex` there are no arguments, so set `$env:GILLIE_INSTALL_ARGS = "--no-claude"` first (or save the script and run `powershell -ExecutionPolicy Bypass -File install.ps1 --no-claude`).
+- To install a given release instead of the latest, set `GILLIE_VERSION` for `sh`, after the pipe: `curl -fsSL https://github.com/SzymonSow/gillie/releases/latest/download/install.sh | GILLIE_VERSION=v0.1.0 sh`. On Windows: `$env:GILLIE_VERSION = "v0.1.0"; irm https://github.com/SzymonSow/gillie/releases/latest/download/install.ps1 | iex`.
 - The script does not put `gillie` on your `PATH`. For `doctor` and `uninstall` later, use the binary path from the table in step 2, for example `~/.local/lib/gillie/gillie doctor`.
 
-**Verify it yourself.** Download your binary and `SHA256SUMS` from the release page, then check and install by hand:
+**Verify it yourself.** The checksum check catches a broken or mismatched download, but `SHA256SUMS` comes from the same release as the binary, so it does not prove who built the file. `gh attestation verify` does: it checks that this repository's release workflow built the file. Download your binary and `SHA256SUMS` from the release page, then check and install by hand:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing          # macOS: shasum -a 256 -c SHA256SUMS --ignore-missing
-gh attestation verify gillie-linux-x86_64 --repo SzymonSow/gillie   # optional: proves the release workflow built it
+gh attestation verify gillie-linux-x86_64 --repo SzymonSow/gillie   # proves this repo's release workflow built it
 chmod +x gillie-linux-x86_64 && ./gillie-linux-x86_64 install
 ```
 

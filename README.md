@@ -126,18 +126,20 @@ Windows, in PowerShell (a normal window, not an elevated one):
 irm https://github.com/SzymonSow/gillie/releases/latest/download/install.ps1 | iex
 ```
 
-The script downloads the binary for your system from the latest [release](https://github.com/SzymonSow/gillie/releases), checks it against `SHA256SUMS`, refuses it on a mismatch, and runs `gillie install` (step 2). It needs no administrator rights. Run it again to upgrade. Options go to `gillie install`: `curl -fsSL <url> | sh -s -- --no-claude`, or in PowerShell set `$env:GILLIE_INSTALL_ARGS = "--no-claude"` first. `GILLIE_VERSION=v0.1.0` picks a release instead of the latest.
+The script downloads the binary for your system from the latest [release](https://github.com/SzymonSow/gillie/releases), checks it against `SHA256SUMS`, refuses it on a mismatch, and runs `gillie install` (step 2). It needs no administrator rights. Run it again to upgrade. Options go to `gillie install`: `curl -fsSL <url> | sh -s -- --no-claude`, or in PowerShell set `$env:GILLIE_INSTALL_ARGS = "--no-claude"` first. To pick a release instead of the latest, set the variable after the pipe: `curl -fsSL <url> | GILLIE_VERSION=v0.1.0 sh`, or `$env:GILLIE_VERSION = "v0.1.0"` first in PowerShell.
 
 The script does not put `gillie` on your `PATH`. For the `gillie doctor` and `gillie uninstall` commands below, use the binary path from the table in step 2, for example `~/.local/lib/gillie/gillie doctor`.
 
 <details>
 <summary><b>Verify it yourself, or build from source</b></summary>
 
+The scripts' checksum check catches a broken or mismatched download. `SHA256SUMS` comes from the same release as the binary, so only `gh attestation verify` proves the file was built by this repository's release workflow.
+
 **By hand:** download your binary (`gillie-linux-x86_64`, `gillie-linux-aarch64`, `gillie-macos-universal` or `gillie-windows-x86_64.exe`) and `SHA256SUMS` from the release page, then:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing                      # macOS: shasum -a 256 -c SHA256SUMS --ignore-missing
-gh attestation verify gillie-linux-x86_64 --repo SzymonSow/gillie   # optional: built by this repo's release workflow
+gh attestation verify gillie-linux-x86_64 --repo SzymonSow/gillie   # proves this repo's release workflow built it
 chmod +x gillie-linux-x86_64 && ./gillie-linux-x86_64 install
 ```
 

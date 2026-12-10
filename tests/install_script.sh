@@ -1,5 +1,6 @@
 #!/bin/sh
-# End-to-end test of install.sh (Linux, macOS) against a local release directory, with an isolated HOME.
+# End-to-end test of install.sh (Linux, macOS) against a local release directory, with an isolated HOME; with python3
+# also over http, which runs the curl/wget download path.
 #   tests/install_script.sh <release-dir>   a dir with the gillie-* assets and SHA256SUMS (the CI smoke job)
 #   tests/install_script.sh                 lays one out from target/release/gillie (make test-install-script)
 set -eu
@@ -68,5 +69,36 @@ for f in "$bad"/gillie-*; do printf x >>"$f"; done
 if out=$(run_install bad "file://$bad" 2>&1); then fail "install.sh accepted a tampered binary: $out"; fi
 printf '%s\n' "$out" | grep -q "checksum mismatch" || fail "tampered binary refused without the checksum message: $out"
 [ ! -e "$work/home-bad/.local/lib/gillie" ] || fail "tampered install still wrote the binary"
+
+# a second line for the asset in SHA256SUMS is refused, not silently resolved
+dup=$work/dup
+cp -R "$rel" "$dup"
+grep 'gillie-' "$dup/SHA256SUMS" | head -n 1 >>"$dup/SHA256SUMS"
+if out=$(run_install dup "$dup" 2>&1); then fail "install.sh accepted a duplicated SHA256SUMS line: $out"; fi
+printf '%s\n' "$out" | grep -q "exactly one sha256 line" || fail "duplicated SHA256SUMS line refused without the message: $out"
+
+# a GILLIE_VERSION that walks the URL is refused before any download
+if out=$(env -u GILLIE_BASE_URL HOME="$work/home-ver" GILLIE_VERSION='v1/../../../../other/repo/releases/download/v1' sh "$root/install.sh" --no-claude 2>&1); then
+    fail "install.sh accepted a path in GILLIE_VERSION: $out"
+fi
+printf '%s\n' "$out" | grep -q "bad GILLIE_VERSION" || fail "path in GILLIE_VERSION refused without the message: $out"
+
+if command -v python3 >/dev/null 2>&1; then
+    port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+    python3 -m http.server "$port" --bind 127.0.0.1 --directory "$rel" >/dev/null 2>&1 &
+    srv=$!
+    trap 'kill "$srv" 2>/dev/null; rm -rf "$work"' EXIT
+    i=0
+    until python3 -c "import urllib.request as u; u.urlopen('http://127.0.0.1:$port/SHA256SUMS')" 2>/dev/null; do
+        i=$((i + 1))
+        [ $i -lt 50 ] || fail "http server on port $port did not start"
+        sleep 0.2
+    done
+    out=$(run_install http "http://127.0.0.1:$port" 2>&1) || fail "install.sh over http failed: $out"
+    printf '%s\n' "$out"
+    printf '%s\n' "$out" | grep -q "warning: .* plain http" || fail "install.sh did not warn about a plain http base"
+    got=$("$work/home-http/.local/lib/gillie/gillie" --version)
+    [ "$got" = "gillie $version" ] || fail "over http: --version printed '$got', want 'gillie $version'"
+fi
 
 echo "install.sh: ok (gillie $version)"

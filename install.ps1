@@ -1,9 +1,10 @@
 # Installs the Gillie companion from a GitHub release (Windows PowerShell 5.1+ and pwsh):
 #   irm https://github.com/SzymonSow/gillie/releases/latest/download/install.ps1 | iex
-# Arguments for `gillie install` come from $args (powershell -File install.ps1 --no-claude) or, under iex, from
-# $env:GILLIE_INSTALL_ARGS ("--no-claude"). $env:GILLIE_VERSION = "v0.1.0" picks a release; $env:GILLIE_BASE_URL
+# Arguments for `gillie install` come from $args (powershell -ExecutionPolicy Bypass -File install.ps1 --no-claude) or,
+# under iex, from $env:GILLIE_INSTALL_ARGS ("--no-claude"). $env:GILLIE_VERSION = "v0.1.0" picks a release; $env:GILLIE_BASE_URL
 # (URL or local directory) replaces the download location.
-# The script block keeps every variable and preference out of the caller's session under iex; errors throw, never exit.
+# The script block keeps variables and preferences out of the caller's session under iex (only TLS 1.2 may be switched
+# on, see below); errors throw, never exit.
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -19,13 +20,25 @@
     } elseif ($env:GILLIE_VERSION) {
         $v = $env:GILLIE_VERSION
         if (-not $v.StartsWith('v')) { $v = "v$v" }
+        # no '/' or '..', so the value cannot walk the URL to another repo
+        if ($v -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?\z' -or $v.Contains('..')) {
+            throw "gillie-install: bad GILLIE_VERSION '$($env:GILLIE_VERSION)' (want e.g. v0.1.0)"
+        }
         $base = "https://github.com/SzymonSow/gillie/releases/download/$v"
     } else {
         $base = 'https://github.com/SzymonSow/gillie/releases/latest/download'
     }
 
-    # Windows PowerShell 5.1 on older .NET does not offer TLS 1.2 by default
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    if ($base -match '^http://') {
+        Write-Warning "gillie-install: $base is plain http: the download and its SHA256SUMS are not protected by TLS"
+    }
+
+    # Windows PowerShell 5.1 on .NET before 4.7 does not offer TLS 1.2. The setting is process-wide, so it is only added
+    # to an explicit list; SystemDefault (0, .NET 4.7+) already allows TLS 1.2 and 1.3 and stays as it is.
+    $tls = [Net.ServicePointManager]::SecurityProtocol
+    if ([int]$tls -ne 0 -and -not ($tls -band [Net.SecurityProtocolType]::Tls12)) {
+        [Net.ServicePointManager]::SecurityProtocol = $tls -bor [Net.SecurityProtocolType]::Tls12
+    }
 
     function Save-Download([string]$from, [string]$to) {
         if ($from -match '^https?://') {
@@ -44,14 +57,17 @@
         Save-Download "$base/$asset" $exe
         Save-Download "$base/SHA256SUMS" $sums
 
-        $want = $null
-        foreach ($line in Get-Content -LiteralPath $sums) {
+        # exactly one line for the asset, and it is a sha256, as in install.sh
+        $want = @(foreach ($line in Get-Content -LiteralPath $sums) {
             $f = -split $line
-            if ($f.Count -eq 2 -and $f[1].TrimStart('*') -eq $asset) { $want = $f[0] }
+            if ($f.Count -eq 2 -and $f[1].TrimStart('*') -eq $asset) { $f[0] }
+        })
+        if ($want.Count -ne 1 -or $want[0] -cnotmatch '^[0-9a-f]{64}\z') {
+            throw "gillie-install: SHA256SUMS needs exactly one sha256 line for $asset"
         }
-        if (-not $want) { throw "gillie-install: SHA256SUMS has no entry for $asset" }
+        $want = $want[0]
         $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
-        if ($got -ne $want.ToLowerInvariant()) {
+        if ($got -cne $want) {
             throw "gillie-install: checksum mismatch for $asset (got $got, want $want); not installing"
         }
         Write-Host "gillie-install: sha256 ok: $got"
