@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Gillie",
   "version": "0.1.0",
-  "description": "Lets Claude Code drive this browser through the local Gillie host.",
+  "description": "Lets your AI agent (an MCP client such as Claude Code) use this browser through the local Gillie companion app.",
   "browser_specific_settings": {
     "gecko": {
       "id": "gillie@gillie",

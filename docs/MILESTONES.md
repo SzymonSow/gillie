@@ -169,25 +169,26 @@ Every milestone ends with `make test` green on this machine (FireDragon 13.14, h
 - Reviewer notes, source submission (vendor script = build instructions), listing, and companion install docs per OS.
 - macOS and Windows install paths.
 - Flatpak and Snap notes.
-- AMO unlisted signing first, then listed.
+- AMO listed submission through the Developer Hub form (owner's decision 2026-12-10; unlisted signing stays optional).
 
 **Acceptance**
-- Unlisted signing passes.
+- The listed version passes AMO review.
 - The e2e suite is green on stock Firefox release (`GILLIE_FIREFOX`).
 - `cargo test` is green on macOS and Windows CI runners.
 
-**Status (2026-12-09): done locally; publishing waits for the owner.**
-- Done and checked on this machine:
+**Status (2026-12-10): code pushed, CI green on linux, macos, windows and amo; publishing waits for the owner.**
+- Done and checked:
   - name Gillie everywhere (`product.json` plus `tools/rename.mjs`; ADR-26);
   - `amo` flavor: 153 minimum (current ESR), no `userScripts`, `javascript_tool` opt-in and off by default, `data_collection_permissions`;
   - `make amo-lint-amo` 0 errors, every warning explained in docs/AMO.md;
-  - reproducible xpi and source archive; reviewer notes, listing (EN/PL), privacy policy;
+  - reproducible xpi and source archive; reviewer notes within AMO's 3000 characters, listing (EN/PL), privacy policy, the submission form field by field;
   - docs/INSTALL.md per OS with Flatpak and Snap notes; macOS and Windows companion paths;
   - the e2e suite green on stock Firefox 162.0 (`make test-e2e-firefox`) and on FireDragon (`make test`);
-  - CI files (`.github/workflows/ci.yml`, `amo-sign.yml`) with pinned actions.
-- Not verified here: `cargo test` on macOS and Windows (only cross-target `cargo clippy -D warnings`, no linker or runner); the Flatpak, Snap, Gatekeeper and MSIX notes.
+  - pushed to https://github.com/SzymonSow/gillie; CI (`.github/workflows/ci.yml`, pinned actions) green, including `cargo test` on macos-15 and windows-2025.
+- Not verified: macOS and Windows end to end with Firefox; the Flatpak, Snap, Gatekeeper and MSIX notes; signing with real AMO keys.
 - Left for the owner:
-  - push the code to https://github.com/SzymonSow/gillie so CI runs;
-  - confirm the gecko id `gillie@gillie` (permanent on AMO), then add the AMO API keys and run `make sign-unlisted` (or the `amo-sign` workflow);
-  - the listed submission with the docs/AMO.md text;
+  - tag the submitted commit (`v0.1.0`) and push the tag;
+  - confirm the gecko id `gillie@gillie` (permanent on AMO);
+  - the AMO account (2FA, Developer Agreement) and the listed submission through the Developer Hub form (docs/AMO.md, "Submission form: field by field"); unlisted signing (`make sign-unlisted`) is optional and not used for it;
+  - 1280×800 listing screenshots;
   - migrate the live codename install by hand (docs/INSTALL.md, the "Upgrading from the … codename build" section).

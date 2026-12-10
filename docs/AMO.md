@@ -10,7 +10,7 @@ Everything needed to submit the `amo` flavor: the build, the source archive, the
 | Lint | `make amo-lint-amo` → addons-linter 10.17.0, full report in `dist/amo-lint-amo.json` |
 | Source archive | `make source-zip` → `dist/gillie-amo-source.zip` |
 | Reproducibility check | `make amo-repro`: rebuilds the xpi from the unpacked source archive and compares sha256 |
-| Unlisted signing | `make sign-unlisted` (section 8) |
+| Unlisted signing | `make sign-unlisted` (section 8); optional, not used for the first listed submission |
 | Script | `extension-amo/build.mjs`; signing `extension-amo/sign.sh` with web-ext pinned in `extension-amo/sign/` |
 
 The xpi holds the files of `extension/` that git tracks or would track (`git ls-files -co --exclude-standard`, the same list the source archive takes, so an ignored editor or OS file never ships), byte for byte, except `manifest.json`, where the build changes three things:
@@ -34,9 +34,9 @@ Requirements: Linux or macOS, Node.js 26 (any version with `node:module` `stripT
 unzip gillie-amo-source.zip -d gillie && cd gillie
 node tools/vendor.mjs --check   # downloads the pinned upstream files, checks their sha256, regenerates extension/vendor/ in memory and compares it with the files in the archive
 make xpi-amo                    # writes dist/gillie-amo.xpi
-sha256sum dist/gillie-amo.xpi   # equals the sha256 of the uploaded file
+sha256sum dist/gillie-amo.xpi   # equals the sha256 of dist/gillie-amo.xpi as uploaded through the Developer Hub (section 3.1)
 make amo-lint-amo               # optional: the same linter run as ours (downloads a sha256-pinned npm into .tools/)
-cargo build --release --locked  # the companion: target/release/gillie (section 3, "Testing")
+cargo build --release --locked  # the companion: target/release/gillie (section 3, "Test it")
 ```
 
 `tools/vendor.mjs` is the vendoring script; its header lists every route, and `extension/vendor/NOTICE` lists every upstream URL, its sha256, and each modification:
@@ -46,21 +46,37 @@ cargo build --release --locked  # the companion: target/release/gillie (section 
 
 ## 3. Notes to reviewer (paste into the submission form)
 
-> Gillie lets a local AI coding agent (Claude Code, through the Model Context Protocol) use this browser the way a person would: open tabs, read a page's accessibility tree, click, type, fill forms, take screenshots, read the console and network log of its own tabs, and record GIFs of what it did.
+AMO's field takes at most 3000 characters, which `tests/js/amo_texts.test.mjs` checks. The details the notes point to are in section 3.1 and the rest of this file, which ships in the source archive.
+
+> Gillie lets a local AI agent (any MCP client, e.g. Claude Code) use Firefox like a person: tabs, accessibility tree, clicks, typing, forms, screenshots, its own tabs' console and network log, GIFs.
 >
-> **How it works.** The extension talks only to a native companion, the `gillie` binary, through native messaging (host name `gillie`). The companion is open source (Rust, MIT): its full source is in the attached source archive (`src/`, `Cargo.toml`, `Cargo.lock`) and in https://github.com/SzymonSow/gillie at the tag of this version. The user installs it with `gillie install`; it connects the extension to the MCP client on the same machine over a 0700 local socket (loopback TCP on Windows) with a per-instance token. The extension makes no network requests of its own, loads no remote code, has no analytics and no telemetry.
+> **Native messaging.** The add-on talks only to its companion `gillie` (Rust, MIT; source in the attached archive), which relays the local MCP client's tool calls. The add-on sends nothing anywhere else (no own requests, remote code or analytics); what the agent reads goes on to the user's MCP client and its model provider.
 >
-> **Agent tabs only.** The agent works in tabs it opened itself, kept in a tab group titled "Gillie·xxxx". It never reads or controls the user's other tabs unless the user explicitly shares one in the tab picker that `request_user_tab` opens ("Don't share a tab" is the other button). The manifest declares no content scripts; the page agent is injected on demand into agent tabs only. One script runs beyond them: while an agent tab is open on a site, a small console buffer (`content/console_buffer.js`) is registered with `scripting.registerContentScripts` for that site (`https://host/*`, or `file:///*` for local files), MAIN world, `document_start`, all frames, so console output from the first moment of a page load is not lost. Registration works per origin, not per tab, so while that agent tab is open the buffer also runs in the user's own tabs and in iframes of that host: it wraps `console.log/info/warn/error/debug` (pass-through, original `toString`) and keeps up to 1000 entries in a page-visible `window.__ffa` object. Nothing is ever read from those tabs: entries are drained only from agent tabs, by tab id, and only those logged after the tab joined the agent group; the registration is removed when no agent tab is left on that origin. Network capture is filtered by the agent tab's id.
+> **Test it** (Linux-tested; needs rustup and a C linker; Snap Firefox needs the desktop portal, prefer non-Snap): `cargo build --release --locked`, `target/release/gillie install --no-claude`, install the xpi, `target/release/gillie doctor` lists the browser. No AI agent needed: `npx @modelcontextprotocol/inspector target/release/gillie mcp`, then call `tabs_context_mcp` {"createIfEmpty":true}, `navigate`, `read_page`, `computer` {"action":"screenshot"}.
 >
-> **Consent.** Before the agent acts on a new site, an approval window asks the user (allow once / always for this site / deny). Password, one-time-code and payment-card fields (`type=password`, `autocomplete` `*-password`, `one-time-code`, `cc-*`) and every file upload always ask. The toolbar badge shows when an agent is active, and the popup has Pause and Stop for every session.
+> **Consent.** The agent works only in tabs it opened (group "Gillie·xxxx") or one the user shares. A console recorder registered per agent-tab origin also runs in the user's tabs of that origin; it is read only from agent tabs. A new site asks first (once/always/deny). Password, one-time-code and card fields and every file upload always ask, and their values are redacted from page text and form readouts. Popup modes "Skip permission prompts" and "Only sites allowed below" are opt-in; "Accept approvals answered in Claude Code" is off by default and never covers those protected fields.
 >
-> **javascript_tool (string execution).** One tool, `javascript_tool`, runs a JavaScript string that the agent sends in an agent tab's page context (`scripting.executeScript` with `world: "MAIN"`; the injected function compiles the string with `Function`/`AsyncFunction`). It is **off by default** and stays off until the user ticks the JavaScript checkbox in the toolbar popup ("Off by default. Used by the javascript_tool in agent tabs only."); until then the call is refused with `js_disabled` before anything is injected. It only targets agent tabs that already passed the site approval, runs in the page's world (not the extension's), and its results are redacted for tokens and secrets by default. The two `DANGEROUS_EVAL` linter warnings point at this code (`background/tools.js`). Where the strings come from: they are written by the AI model the user chose (for example Anthropic's Claude) and relayed by the user's local MCP client through the companion; page content the model has read can influence what it writes. The extension itself fetches nothing and its own code never changes. The safeguards are the ones above: off by default and enabled by the user, approved agent tabs only, the page's world without extension privileges, the page CSP respected, results redacted, no `userScripts`. If you prefer the tool out of the listed build, tell us and we remove it there.
+> **javascript_tool** runs a JS string from the agent in an approved agent tab's page world (`executeScript`, MAIN world; `AsyncFunction` or indirect `eval`: the 2 DANGEROUS_EVAL warnings). Off by default: until the user ticks popup > Advanced > JavaScript it returns `js_disabled` before injecting anything. Page CSP applies; no extension privileges; results redacted. It exists for page state the accessibility tree does not show. The strings come from the user's chosen model via their local MCP client; the add-on's own code never changes.
 >
-> **Linter warnings** (0 errors; the list is pinned in `tools/amo-lint/expected-amo.txt` and `make amo-lint-amo` fails on any other): `DANGEROUS_EVAL` ×2 (above); `UNSAFE_VAR_ASSIGNMENT` ×2 in `vendor/Readability.js` (Mozilla's own Readability, unmodified; it sets `innerHTML` on a detached document it created itself).
+> **content/main_hook.js** (agent frames only) wraps alert/confirm/prompt for `handle_dialog` and records `beforeunload` listeners so the agent can leave a page; wrappers keep the original `toString` so pages checking it still work.
 >
-> **Sources.** Nothing is minified, bundled or transpiled. `vendor/pw-roleutils.js` is our own code derived from Playwright v1.65.2 source (Apache-2.0), please review it as first-party code: types erased, modules wrapped in IIFEs, `shadowRoot`/`assignedSlot` reads rewritten so closed shadow roots are walked, redacted fields kept out of accessible names; `tools/vendor.mjs` regenerates it from the pinned upstream files (URLs and sha256 in `vendor/NOTICE`). `vendor/Readability.js` and `vendor/Readability-readerable.js` are the Mozilla Readability 0.6.0 release files, unmodified. `vendor/gifenc.js` is the gifenc 1.0.3 release file `dist/gifenc.js` (https://github.com/mattdesl/gifenc/blob/v1.0.3/dist/gifenc.js, also in the npm package `gifenc@1.0.3`), unmodified, sha256 `ab1ff6a05a05ddb85f642ae4c3f96d9e69e56fcfc472982172b088344e0fdb59`; it is a CommonJS build, so our `background/gifenc-shim.js`, loaded just before it, supplies the `exports` object it fills. The attached source archive rebuilds the identical xpi with `make xpi-amo`, and `node tools/vendor.mjs --check` verifies every vendored file against its pinned upstream sha256.
+> **Test hook.** `test_config` (auto-approved hosts) works only in a temporary install and only from a companion given `GILLIE_TEST_SECRET`, a temp HOME and a matching 0600 file; our e2e harness uses it.
 >
-> **Testing without an AI agent.** Build the companion from the attached source archive (`cargo build --release --locked`; rustup picks Rust 1.100.1 from `rust-toolchain.toml`), run `target/release/gillie install --no-claude`, install the xpi, then drive it with any MCP client: `gillie mcp` speaks MCP on stdio (for example the MCP Inspector: `npx @modelcontextprotocol/inspector target/release/gillie mcp`). Call `tabs_context_mcp` with `{"createIfEmpty": true}`, then `navigate`, `read_page` and `computer` with `{"action": "screenshot"}`.
+> **Build.** `make xpi-amo` in the archive rebuilds the uploaded xpi byte for byte (same sha256; AMO's signed copy adds META-INF/, compare it with `diff -r`). Permissions, console buffer, linter warnings, vendored files: docs/AMO.md §2-4.
+
+### 3.1 Details for the reviewer
+
+**Console buffer.** The manifest declares no content scripts; the page agent is injected on demand into agent tabs only. One script runs beyond them: while an agent tab is open on a site, a small console buffer (`content/console_buffer.js`) is registered with `scripting.registerContentScripts` for that site (`http(s)://host/*`, any port, or `file:///*` for local files), MAIN world, `document_start`, all frames, so console output from the first moment of a page load is not lost. Registration works per origin, not per tab, so while that agent tab is open the buffer also runs in the user's own tabs and in iframes of that host: it wraps `console.log/info/warn/error/debug` (pass-through, original `toString`), records `error` and `unhandledrejection` events, and keeps up to 1000 entries in a page-visible `window.__ffa` object. Nothing is ever read from those tabs: entries are drained only from agent tabs, by tab id, and only those logged after the tab joined the agent group; the registration is removed when no agent tab is left on that origin. Network capture is filtered by the agent tab's id.
+
+**content/main_hook.js** is injected with `executeScript` into each agent frame, never registered per origin. It replaces `window.alert/confirm/prompt` so `handle_dialog` can answer them (default: alert ok, confirm false, prompt null), and wraps `EventTarget.prototype.addEventListener` to remember `beforeunload` handlers, which the agent can remove to leave a page. Both wrappers override `toString` to return the original function's source, only so that pages relying on it do not break.
+
+**Test hook.** `test_config` (`background/main.js`, `applyTestConfig`) is honoured only when `management.getSelf().installType` is `development`, which a temporary install is, and only with the exact schema `{auto_approve: [hostnames], approval_timeout_ms, ax_probe}`. The companion sends it only on Unix, only when `GILLIE_TEST_CONFIG` names a regular 0600 file owned by the user, under a `HOME` that is not the user's real home, whose `run_secret` matches `GILLIE_TEST_SECRET` (`src/host.rs`, `read_test_config`). The e2e harness (`tests/e2e/harness.mjs`) sets all of that up; a normal install never sees it.
+
+**Linter warnings** (0 errors; the list is pinned in `tools/amo-lint/expected-amo.txt` and `make amo-lint-amo` fails on any other): `DANGEROUS_EVAL` ×2 in `background/tools.js` (`javascript_tool`, section 6): a `Function` call that only syntax-checks a script candidate and never runs it, and the indirect `eval` that runs that script; `UNSAFE_VAR_ASSIGNMENT` ×2 in `vendor/Readability.js` (Mozilla's own Readability, unmodified; it sets `innerHTML` on a detached document it created itself).
+
+**Sources.** Nothing is minified, bundled or transpiled. `vendor/pw-roleutils.js` is our own code derived from Playwright v1.65.2 source (Apache-2.0), please review it as first-party code (section 2). `vendor/Readability.js` and `vendor/Readability-readerable.js` are the Mozilla Readability 0.6.0 release files, unmodified. `vendor/gifenc.js` is the gifenc 1.0.3 release file `dist/gifenc.js`, unmodified, sha256 `ab1ff6a05a05ddb85f642ae4c3f96d9e69e56fcfc472982172b088344e0fdb59`; it is a CommonJS build, so our `background/gifenc-shim.js`, loaded just before it, supplies the `exports` object it fills. `node tools/vendor.mjs --check` verifies every vendored file against its pinned upstream sha256.
+
+**Reproducibility.** `dist/gillie-amo.xpi` is the file uploaded through the Developer Hub. `make xpi-amo` in the unpacked source archive gives the same bytes (`make amo-repro` checks exactly that). AMO serves a signed copy, which adds `META-INF/` signature files; unpacked, it differs from the rebuild only there (`diff -r` with `META-INF/` excluded).
 
 ## 4. Permissions
 
@@ -89,24 +105,24 @@ Firefox counts data as collected when it leaves the extension for something othe
 - `browsingActivity`: URLs and titles of agent tabs, and navigations in them.
 - `websiteActivity`: actions on pages (clicks, typing, form input, scrolling) and the network requests of agent tabs.
 
-Not collected: no telemetry, analytics, crash reports or identifiers; nothing from tabs the agent did not open or was not handed; no data sent to the developer. `personallyIdentifyingInfo`, `authenticationInfo` and `financialAndPaymentInfo` are not declared because Gillie has no feature that collects them as such: it never reads saved passwords, cookies, autofill entries or payment details from the browser. What reaches the companion is website content, and a page may show a name, an email address, a username or a bank statement; Mozilla's `websiteContent` ("anything visible on a website") covers that. Field values are left out only for password, one-time-code and card-number/CVC/expiry fields, and only in page text, the accessibility tree and form readouts; screenshots and GIF recordings show the page as rendered. If the review asks for these categories, they go into `DATA_COLLECTION.required` in `extension-amo/build.mjs`.
+Not collected: no telemetry, analytics, crash reports or tracking identifiers (a random per-profile `instanceId` and the browser name and version go to the companion and on to the MCP client, only so the agent can tell browsers apart); nothing from tabs the agent did not open or was not handed; no data sent to the developer. `personallyIdentifyingInfo`, `authenticationInfo` and `financialAndPaymentInfo` are not declared because Gillie has no feature that collects them as such: it never reads saved passwords, cookies, autofill entries or payment details from the browser. What reaches the companion is website content, and a page may show a name, an email address, a username or a bank statement; Mozilla's `websiteContent` ("anything visible on a website") covers that. Field values are left out only for password, one-time-code and card-number/CVC/expiry fields, and only in page text, the accessibility tree and form readouts; screenshots and GIF recordings show the page as rendered. If the review asks for these categories, they go into `DATA_COLLECTION.required` in `extension-amo/build.mjs`.
 
 **Privacy policy (listing text).**
-> Gillie does not send any data to its developer and contains no analytics or telemetry. When you use it, the content of the tabs the AI agent opens or you hand over (page text, screenshots, URLs, console and network logs, and, only if you enable it, JavaScript results) goes to the Gillie companion program on your computer and from there to the AI agent you run, such as Claude Code, which may send it to its model provider under that provider's terms. That content includes whatever personal details the page shows. Values of password, one-time-code and payment-card fields are left out of page text and form readouts; screenshots and GIF recordings show the page as you see it. Nothing is read from your own tabs unless you share one; while an agent tab is open on a site, a console recorder also runs in your other tabs of that site, and its contents are never read. Settings and site permissions stay in your browser's extension storage.
+> Gillie does not send any data to its developer and contains no analytics or telemetry. When you use it, the content of the tabs the AI agent opens or you share with it (page text, screenshots, URLs, console and network logs and, only if you turn it on, JavaScript results) goes to the Gillie companion program on your computer and from there to the AI agent you run, such as Claude Code. The agent sends what it reads to its AI model provider (for Claude, that is Anthropic) under that provider's terms. That content includes whatever personal details the page shows. Values of password, one-time-code and payment-card fields are left out of page text and form readouts; screenshots and GIF recordings show the page as you see it. The agent also learns your browser's name and version and a random ID of this browser profile, so it can tell browsers apart. Files you approve for an upload are sent to the website you upload them to. When the agent saves a screenshot or GIF recording to disk, the companion writes it to a temporary folder on your computer (on Windows %LOCALAPPDATA%\gillie, kept until `gillie uninstall`); a GIF can also go to your Downloads folder. The companion keeps a local log of tool names, results, timings and connections, without page content, for up to 7 days. Nothing is read from your own tabs unless you share one; while an agent tab is open on a site, a console recorder also runs in your other tabs of that site, and its contents are never read. Settings and site permissions stay in your browser's extension storage. Questions and requests: https://github.com/SzymonSow/gillie/issues
 
 ## 6. javascript_tool in the AMO build
 
-Decision (2026-12-09): the AMO build **keeps** `javascript_tool`, opt-in and off by default.
-- Off until the user ticks it in the popup (`jsEnabled` in `storage.local`; absent means off). The call returns `js_disabled` before anything is injected.
+Decision (2026-12-09, confirmed 2026-12-10 for the listed submission): the AMO build **keeps** `javascript_tool`, opt-in and off by default.
+- Off until the user ticks it in the popup, under Advanced > JavaScript (`jsEnabled` in `storage.local`; absent means off). The call returns `js_disabled` before anything is injected.
 - Only agent tabs that passed the site approval (`execute_javascript` permission class); the user's own tabs are out of reach.
-- Runs in the page's world through `scripting.executeScript({world: "MAIN"})`, so a strict page CSP blocks it (`csp_blocked`); the extension's own privileges are never exposed to the string.
+- Runs in the page's world through `scripting.executeScript({world: "MAIN"})`; the injected function compiles the string with `AsyncFunction`, or runs a plain script through indirect `(0, eval)` to get its completion value (the two `DANGEROUS_EVAL` warnings), so a strict page CSP blocks it (`csp_blocked`); the extension's own privileges are never exposed to the string.
 - Results are redacted (sensitive keys and token-shaped values) by default; the user can turn redaction off.
-- The strings are written by the AI model the user chose and relayed by the user's local MCP client over native messaging; page content the model read can steer them. The extension fetches nothing and its own code never changes, but a reviewer may still treat this as remotely generated code: if asked, remove the tool from the listed build (`extension-amo/build.mjs`) and keep it in the unlisted and FireDragon builds.
+- The strings are written by the AI model the user chose and relayed by the user's local MCP client over native messaging; page content the model read can steer them. The extension fetches nothing and its own code never changes, but a reviewer may still treat this as remotely generated code: if asked, remove the tool from the listed build (`extension-amo/build.mjs`) and keep it in the development and FireDragon builds.
 - No `userScripts` path in this flavor, so the CSP bypass that FireDragon builds can offer is absent.
 
 ## 7. Listing text
 
-Same in both languages: category "Developer Tools" (secondary "Other"); tags `automation`, `ai`, `mcp`, `accessibility`; license MIT; homepage and support site https://github.com/SzymonSow/gillie, support via GitHub issues; contributions URL unset (AMO accepts only its own list of donation platforms; donations go through the popup link and the README); platforms: Firefox desktop only.
+Same in both languages: categories "Web Development" and "Tabs" (AMO allows up to 3; "Other" cannot be combined with any); no tags (AMO takes tags only from its fixed list, and none of the 42 at https://addons.mozilla.org/api/v5/addons/tags/ fits, checked 2026-12-10); license MIT; homepage https://github.com/SzymonSow/gillie; support site https://github.com/SzymonSow/gillie/issues, no support e-mail; contributions URL empty (AMO accepts only its own list of donation platforms and buycoffee.to is not on it; donations go through the popup link and the README); platforms: Firefox desktop only.
 
 ### English
 
@@ -125,9 +141,9 @@ Same in both languages: category "Developer Tools" (secondary "Other"); tags `au
 > - Pause or stop any session from the toolbar.
 > - Running JavaScript strings is off unless you turn it on.
 >
-> **Private by design.** No account, no analytics, no telemetry. Page content goes only to the companion app on your computer and to the agent you run.
+> **Private by design.** No account, no analytics, no telemetry, nothing sent to the developer. Page content goes to the companion app on your computer and to the agent you run, which sends it to its AI model provider (Anthropic, for Claude).
 >
-> **Requirements.** The free, open-source Gillie companion for Linux (macOS and Windows builds are experimental and not yet tested), which you install with the Rust toolchain (cargo), and an MCP client such as Claude Code. Setup: https://github.com/SzymonSow/gillie.
+> **Requirements.** The free, open-source Gillie companion for Linux (macOS and Windows builds are experimental: unit-tested in CI, not yet tested end to end), which you install with the Rust toolchain (cargo), and an MCP client such as Claude Code. Setup: https://github.com/SzymonSow/gillie.
 >
 > Gillie is an independent open-source project, not affiliated with Anthropic or Mozilla. Claude is a trademark of Anthropic.
 
@@ -148,18 +164,44 @@ Same in both languages: category "Developer Tools" (secondary "Other"); tags `au
 > - Każdą sesję możesz wstrzymać lub zatrzymać z paska narzędzi.
 > - Uruchamianie kodu JavaScript jest wyłączone, dopóki sam go nie włączysz.
 >
-> **Prywatność od początku.** Bez konta, bez analityki, bez telemetrii. Treść stron trafia tylko do aplikacji towarzyszącej na Twoim komputerze i do agenta, którego uruchamiasz.
+> **Prywatność od początku.** Bez konta, bez analityki, bez telemetrii, nic nie trafia do autora. Treść stron trafia do aplikacji towarzyszącej na Twoim komputerze i do agenta, którego uruchamiasz, a on przesyła ją do swojego dostawcy modelu AI (w przypadku Claude: Anthropic).
 >
-> **Wymagania.** Darmowa aplikacja towarzysząca Gillie o otwartym kodzie dla Linuksa (wersje na macOS i Windows są eksperymentalne i jeszcze nieprzetestowane), instalowana narzędziami Rusta (cargo), oraz klient MCP, np. Claude Code. Instalacja: https://github.com/SzymonSow/gillie.
+> **Wymagania.** Darmowa aplikacja towarzysząca Gillie o otwartym kodzie dla Linuksa (wersje na macOS i Windows są eksperymentalne: przechodzą testy jednostkowe w CI, ale nie były jeszcze testowane w całości), instalowana narzędziami Rusta (cargo), oraz klient MCP, np. Claude Code. Instalacja: https://github.com/SzymonSow/gillie.
 >
 > Gillie to niezależny projekt open source, niezwiązany z Anthropic ani Mozillą. Claude jest znakiem towarowym Anthropic.
 
 **Polityka prywatności:**
-> Gillie nie wysyła żadnych danych do autora i nie zawiera analityki ani telemetrii. Podczas pracy treść kart, które otworzył agent AI albo które mu przekazałeś (tekst strony, zrzuty ekranu, adresy, logi konsoli i sieci oraz, tylko jeśli to włączysz, wyniki JavaScriptu), trafia do programu Gillie na Twoim komputerze, a stamtąd do uruchomionego przez Ciebie agenta AI, np. Claude Code, który może ją przesłać do swojego dostawcy modelu na jego zasadach. Obejmuje to wszystkie dane osobowe widoczne na stronie. Wartości pól haseł, kodów jednorazowych i kart płatniczych są pomijane w tekście strony i odczytach formularzy; zrzuty ekranu i nagrania GIF pokazują stronę tak, jak ją widzisz. Z Twoich własnych kart nic nie jest odczytywane, chyba że którąś udostępnisz; gdy karta agenta jest otwarta na danej stronie, w Twoich pozostałych kartach tej strony działa też rejestrator konsoli, ale jego zawartość nigdy nie jest odczytywana. Ustawienia i zgody dla stron zostają w pamięci rozszerzenia w Twojej przeglądarce.
+> Gillie nie wysyła żadnych danych do autora i nie zawiera analityki ani telemetrii. Podczas pracy treść kart, które otworzył agent AI albo które mu udostępniłeś (tekst strony, zrzuty ekranu, adresy, logi konsoli i sieci oraz, tylko jeśli to włączysz, wyniki JavaScriptu), trafia do programu Gillie na Twoim komputerze, a stamtąd do uruchomionego przez Ciebie agenta AI, np. Claude Code. Agent przesyła to, co odczyta, do swojego dostawcy modelu AI (w przypadku Claude jest to Anthropic) na zasadach tego dostawcy. Obejmuje to wszystkie dane osobowe widoczne na stronie. Wartości pól haseł, kodów jednorazowych i kart płatniczych są pomijane w tekście strony i odczytach formularzy; zrzuty ekranu i nagrania GIF pokazują stronę tak, jak ją widzisz. Agent poznaje też nazwę i wersję Twojej przeglądarki oraz losowy identyfikator tego profilu przeglądarki, żeby odróżniać przeglądarki od siebie. Pliki, na których wysłanie się zgodzisz, trafiają do strony, na którą je wysyłasz. Gdy agent zapisuje zrzut ekranu albo nagranie GIF na dysk, program Gillie zapisuje je w folderze tymczasowym na Twoim komputerze (w Windows %LOCALAPPDATA%\gillie, aż do `gillie uninstall`); GIF może też trafić do folderu Pobrane. Program Gillie prowadzi lokalny dziennik z nazwami narzędzi, wynikami, czasami i połączeniami, bez treści stron, przechowywany do 7 dni. Z Twoich własnych kart nic nie jest odczytywane, chyba że którąś udostępnisz; gdy karta agenta jest otwarta na danej stronie, w Twoich pozostałych kartach tej strony działa też rejestrator konsoli, ale jego zawartość nigdy nie jest odczytywana. Ustawienia i zgody dla stron zostają w pamięci rozszerzenia w Twojej przeglądarce. Pytania i prośby: https://github.com/SzymonSow/gillie/issues
+
+### Submission form: field by field
+
+The first version goes straight to a listed version through the Developer Hub web form; no API keys are involved. Build the files from the tagged commit first: `make xpi-amo source-zip amo-repro`. Copy quoted text from the rendered page on GitHub, which drops the `> ` markers.
+
+| Form field | Value |
+|---|---|
+| Submit a New Add-on → where to host | "On this site" (listed) |
+| Upload | `dist/gillie-amo.xpi`; compatible platform: Firefox desktop only (untick Android) |
+| Source code | "Yes", then `dist/gillie-amo-source.zip` |
+| Name | Gillie (from the manifest) |
+| Add-on URL (slug) | `gillie` |
+| Summary | section 7, English summary |
+| Description | section 7, English description |
+| Experimental / requires payment | both unticked |
+| Categories | Web Development, Tabs |
+| Support e-mail | empty |
+| Support website | https://github.com/SzymonSow/gillie/issues |
+| License | MIT |
+| Privacy policy | ticked; section 5, "Privacy policy (listing text)" |
+| Notes to reviewer | section 3, the quoted block (≤ 3000 characters) |
+
+After the submission, on Edit Product Page:
+- Homepage: https://github.com/SzymonSow/gillie; contributions URL: empty; tags: none.
+- Switch the locale to Polski and paste the Polish name, summary, description and privacy policy from section 7.
+- Screenshots: 1280×800 (section 10).
 
 ## 8. Signing
 
-Unlisted first (MILESTONES M6), listed later through the Developer Hub with the text above.
+**Optional; not used for the first listed submission**, which goes through the Developer Hub form (section 7). This path signs an unlisted version through the AMO API, for example a build to test before a listed update, and needs API keys. `sign.sh` sends no reviewer notes (`web-ext sign` without `--amo-metadata`); add them in the Developer Hub if it is ever used.
 
 ```sh
 export AMO_JWT_ISSUER=user:12345:67   # AMO > Developer Hub > Manage API Keys
@@ -180,14 +222,15 @@ make sign-unlisted
 ## 9. Checked so far
 
 - `make xpi-amo` twice: same sha256. `make amo-repro`: the build from the unpacked source archive gives the same sha256; an ignored `extension/.notes.swp` and `.DS_Store` stay out of the xpi; a tampered xpi fails the check. `cargo check --locked --offline --release` passes in the unpacked archive.
-- `make amo-lint-amo`: 0 errors, 4 warnings, 0 notices, all explained in section 3 and pinned in `tools/amo-lint/expected-amo.txt`; with one entry removed from that list the run exits 1.
+- `make amo-lint-amo`: 0 errors, 4 warnings, 0 notices, all explained in section 3.1 and pinned in `tools/amo-lint/expected-amo.txt`; with one entry removed from that list the run exits 1.
 - `tests/e2e/amo.test.mjs` (part of `make test-e2e` and `make test-e2e-firefox`) installs the built amo xpi itself: flavor `amo`, `userScripts` absent, `read_page`, `js_disabled` by default, and `computer screenshot` returns an image. Green on FireDragon and stock 162.0.
 - The amo xpi on stock Firefox 162.0 through the e2e harness (temporary install, real companion): it installs, the host connects, `tabs_context_mcp`, `navigate`, `read_page`, `get_page_text` and `computer screenshot` work, `javascript_tool` returns `js_disabled` by default. MV3 `tabs.captureTab` first appears in 152 (with the earlier 140 floor, 140.17.0esr failed with `browser.tabs.captureTab is not a function`; checked on 140, 146, 151, 152, 153, 156), one reason the floor is now 153.
 - `make sign-unlisted` without keys exits 2 and does nothing; with dummy keys inside a network-less namespace the whole chain up to web-ext's upload runs. It has never been run with real keys.
 
 ## 10. Open before upload
 
-- **Hard precondition:** push the commit the xpi is built from to https://github.com/SzymonSow/gillie and tag it (`v<version>`) before `make sign-unlisted`, so the homepage, the listing and the reviewer notes point at the companion code that was submitted. The source archive carries the companion source either way.
-- The AMO API keys and the first `make sign-unlisted` run (the owner's).
+- Tag the commit the uploaded xpi is built from (`v<version>`, the version in `extension/manifest.json`) and push the tag before uploading, so the homepage and the listing point at the submitted code. The commits are pushed and CI is green on linux, macos, windows and amo; no tag exists yet. The source archive carries the companion source either way.
+- The owner's AMO account: two-factor authentication on, a display name set and the Developer Agreement accepted in the Developer Hub; then the form above.
+- AMO listing screenshots at 1280×800 (the ones in `docs/screenshots/` are small popup crops), taken in a separate Firefox profile.
 - The `javascript_tool` description in `tools.json` still says the `userScripts` permission bypasses a strict CSP; in this flavor the `csp_blocked` message says the build cannot bypass it. Changing the description changes `tools_hash` for every flavor, so it is left as is.
-- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there, `unlimitedStorage` removed from the manifest, the hello frame reports `flavor: "amo"`.
+- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there; `unlimitedStorage` removed from the manifest; the hello frame reports `flavor: "amo"`; `vendor/gifenc.js` shipped byte-identical to the upstream release; the popup says "Not connected" without the companion; reviewer notes cut to AMO's 3000-character limit (`tests/js/amo_texts.test.mjs`).

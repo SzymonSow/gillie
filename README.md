@@ -38,7 +38,7 @@ Gillie is a Firefox add-on with a small native companion. Together they let [Cla
 <a id="status"></a>
 
 > [!NOTE]
-> **Status: pre-release.** Every planned feature is built. Linux is tested end to end; macOS, Windows, Flatpak and Snap are not tested yet. Still to do: signing and the first listing on [addons.mozilla.org](https://addons.mozilla.org) (AMO). Gillie is **not on AMO yet**. Until it is, you build the add-on from source as described [below](#3-the-add-on). Progress: [docs/MILESTONES.md](docs/MILESTONES.md).
+> **Status: pre-release.** Every planned feature is built. Linux is tested end to end; the companion passes its unit tests on macOS and Windows in CI, but those systems, Flatpak and Snap are not tested end to end yet. Still to do: the first listing on [addons.mozilla.org](https://addons.mozilla.org) (AMO). Gillie is **not on AMO yet**. Until it is, you build the add-on from source as described [below](#3-the-add-on). Progress: [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Contents
 
@@ -106,7 +106,7 @@ The local socket is a Unix socket on Linux and macOS. On Windows it is a loopbac
 | OS | Companion |
 |---|---|
 | Linux | Built and tested end to end. |
-| macOS, Windows | The code passes cross-compiled `cargo clippy` and the install paths are implemented. It has not been built, linked or tested on these systems yet (CI runs `cargo test` there once the code is pushed). |
+| macOS, Windows | Built and unit-tested in CI (`cargo test` on macos-15 and windows-2025), and the install paths are implemented. Not yet tested end to end with Firefox on these systems. |
 
 ## Installation
 
