@@ -196,7 +196,16 @@ The first version goes straight to a listed version through the Developer Hub we
 After the submission, on Edit Product Page:
 - Homepage: https://github.com/SzymonSow/gillie; contributions URL: empty; tags: none.
 - Switch the locale to Polski and paste the Polish name, summary, description and privacy policy from section 7.
-- Screenshots: 1280×800 (section 10).
+- Screenshots: upload these four from `docs/screenshots/amo/` in this order (1280×800 PNG each), with the caption in each locale:
+
+  | File | Caption (English) | Podpis (Polski) |
+  |---|---|---|
+  | `1-approve-new-site.png` | Every new site asks first: allow once, always, or deny. | Każda nowa strona najpierw pyta: zezwól raz, zawsze albo odmów. |
+  | `2-protected-password-field.png` | Fields marked as password or payment fields, and uploads of your files, always ask. | Pola oznaczone jako pola haseł lub płatności oraz wysyłanie Twoich plików pytają zawsze. |
+  | `3-toolbar-popup.png` | Pause or stop any session from the toolbar, and see the sites you allowed. | Każdą sesję możesz wstrzymać lub zatrzymać z paska narzędzi i widzisz strony, na które się zgodziłeś. |
+  | `4-read-page.png` | The agent reads the page as an accessibility tree; password values are left out. | Agent czyta stronę jako drzewo dostępności; wartości pól haseł są pomijane. |
+
+  Each shows the real add-on UI rendered by the e2e harness (isolated headless Firefox, real companion, a local demo page on 127.0.0.10), placed next to the agent's tab on a plain 1280×800 stage.
 
 ## 8. Signing
 
@@ -230,6 +239,5 @@ make sign-unlisted
 
 - Tag the commit the uploaded xpi is built from (`v<version>`, the version in `extension/manifest.json`) and push the tag before uploading, so the homepage and the listing point at the submitted code. The commits are pushed and CI is green on linux, macos, windows and amo; no tag exists yet. The source archive carries the companion source either way.
 - The owner's AMO account: two-factor authentication on, a display name set and the Developer Agreement accepted in the Developer Hub; then the form above.
-- AMO listing screenshots at 1280×800 (the ones in `docs/screenshots/` are small popup crops), taken in a separate Firefox profile.
 - The `javascript_tool` description in `tools.json` still says the `userScripts` permission bypasses a strict CSP; in this flavor the `csp_blocked` message says the build cannot bypass it. Changing the description changes `tools_hash` for every flavor, so it is left as is.
-- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there; `unlimitedStorage` removed from the manifest; the hello frame reports `flavor: "amo"`; `vendor/gifenc.js` shipped byte-identical to the upstream release; the popup says "Not connected" without the companion; reviewer notes cut to AMO's 3000-character limit (`tests/js/amo_texts.test.mjs`).
+- Resolved in M6: the minimum raised to 153 (current ESR), so `captureTab` is always there; `unlimitedStorage` removed from the manifest; the hello frame reports `flavor: "amo"`; `vendor/gifenc.js` shipped byte-identical to the upstream release; the popup says "Not connected" without the companion; reviewer notes cut to AMO's 3000-character limit (`tests/js/amo_texts.test.mjs`); listing screenshots at 1280×800 in `docs/screenshots/amo/` (section 7, after the form table).
