@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <a href="#status"><img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-orange"></a>
+  <a href="#status"><img alt="Status: listed on AMO" src="https://img.shields.io/badge/status-listed%20on%20AMO-brightgreen"></a>
   <a href="#compatibility"><img alt="Firefox 153+" src="https://img.shields.io/badge/Firefox-153%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
   <a href="https://modelcontextprotocol.io"><img alt="MCP stdio server" src="https://img.shields.io/badge/MCP-stdio%20server-8A2BE2"></a>
   <a href="#development"><img alt="Rust edition 2024" src="https://img.shields.io/badge/Rust-edition%202024-B7410E?logo=rust&logoColor=white"></a>
