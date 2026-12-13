@@ -38,7 +38,7 @@ Gillie is a Firefox add-on with a small native companion. Together they let [Cla
 <a id="status"></a>
 
 > [!NOTE]
-> **Status: pre-release.** Every planned feature is built. Linux is tested end to end; the companion passes its unit tests on macOS and Windows in CI, but those systems, Flatpak and Snap are not tested end to end yet. Still to do: the first listing on [addons.mozilla.org](https://addons.mozilla.org) (AMO). Gillie is **not on AMO yet**. Until it is, you build the add-on from source as described [below](#3-the-add-on). Progress: [docs/MILESTONES.md](docs/MILESTONES.md).
+> **Status: 0.1.0, listed on [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/gillie/).** Every planned feature is built. Linux is tested end to end; the companion passes its unit tests on macOS and Windows in CI, but those systems, Flatpak and Snap are not tested end to end yet. Progress: [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Contents
 
@@ -223,7 +223,12 @@ Firefox from the Microsoft Store (MSIX) may not see the `HKCU` key. If the add-o
 
 ### 3. The add-on
 
-When Gillie is listed on AMO, you will install it from there. Until then, build it from a checkout. You need Node (26 is the tested version, no `npm install` needed), GNU `make` and Info-ZIP `zip`:
+Install Gillie from [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/gillie/). It needs Firefox 153 or newer.
+
+<details>
+<summary>Build it yourself</summary>
+
+You need Node (26 is the tested version, no `npm install` needed), GNU `make` and Info-ZIP `zip`:
 
 ```sh
 git clone https://github.com/SzymonSow/gillie
@@ -234,6 +239,8 @@ make xpi        # dist/gillie.xpi, the development build for Firefox 153 and new
 
 - **Stock Firefox** only installs signed add-ons permanently. Load `dist/gillie-amo.xpi` as a temporary add-on: open `about:debugging`, choose *This Firefox*, then *Load Temporary Add-on*. Firefox removes temporary add-ons when it restarts.
 - **FireDragon and other builds without signature enforcement** accept `dist/gillie.xpi` as a normal install.
+
+</details>
 
 ### 4. Check it
 

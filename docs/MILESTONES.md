@@ -176,7 +176,9 @@ Every milestone ends with `make test` green on this machine (FireDragon 13.14, h
 - The e2e suite is green on stock Firefox release (`GILLIE_FIREFOX`).
 - `cargo test` is green on macOS and Windows CI runners.
 
-**Status (2026-12-10): code pushed, CI green on linux, macos, windows and amo; publishing waits for the owner.**
+**Status (2026-12-13): done. Gillie 0.1.0 is accepted and public on addons.mozilla.org (https://addons.mozilla.org/firefox/addon/gillie/); tag `v0.1.0` and its GitHub Release are published; README and INSTALL point to the listing.**
+
+Status before the listing (2026-12-10): code pushed, CI green on linux, macos, windows and amo; publishing waited for the owner.
 - Done and checked:
   - name Gillie everywhere (`product.json` plus `tools/rename.mjs`; ADR-26);
   - `amo` flavor: 153 minimum (current ESR), no `userScripts`, `javascript_tool` opt-in and off by default, `data_collection_permissions`;
