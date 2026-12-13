@@ -11,7 +11,6 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="https://github.com/SzymonSow/gillie/releases"><img alt="Release" src="https://img.shields.io/github/v/release/SzymonSow/gillie"></a>
   <a href="https://addons.mozilla.org/firefox/addon/gillie/"><img alt="AMO version" src="https://img.shields.io/amo/v/gillie"></a>
-  <a href="https://addons.mozilla.org/firefox/addon/gillie/"><img alt="AMO users" src="https://img.shields.io/amo/users/gillie"></a>
   <a href="#compatibility"><img alt="Firefox 153+" src="https://img.shields.io/badge/Firefox-153%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
   <a href="#installation"><img alt="Platforms: Linux, macOS, Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey"></a>
   <a href="https://buycoffee.to/clayy"><img alt="Buy me a coffee on buycoffee.to" src="https://img.shields.io/badge/%E2%98%95%20buy%20me%20a%20coffee-buycoffee.to-009052"></a>
