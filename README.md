@@ -8,7 +8,6 @@
 <p align="center"><b>Let your AI coding agent work in your real Firefox, in its own tab group and only with your approval.</b></p>
 
 <p align="center">
-  <a href="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="https://github.com/SzymonSow/gillie/releases"><img alt="Release" src="https://img.shields.io/github/v/release/SzymonSow/gillie"></a>
   <a href="https://addons.mozilla.org/firefox/addon/gillie/"><img alt="AMO version" src="https://img.shields.io/amo/v/gillie"></a>
