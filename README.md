@@ -10,24 +10,13 @@
 <p align="center">
   <a href="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SzymonSow/gillie/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <a href="#status"><img alt="Status: listed on AMO" src="https://img.shields.io/badge/status-listed%20on%20AMO-brightgreen"></a>
+  <a href="https://github.com/SzymonSow/gillie/releases"><img alt="Release" src="https://img.shields.io/github/v/release/SzymonSow/gillie"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/gillie/"><img alt="AMO version" src="https://img.shields.io/amo/v/gillie"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/gillie/"><img alt="AMO users" src="https://img.shields.io/amo/users/gillie"></a>
   <a href="#compatibility"><img alt="Firefox 153+" src="https://img.shields.io/badge/Firefox-153%2B-FF7139?logo=firefoxbrowser&logoColor=white"></a>
-  <a href="https://modelcontextprotocol.io"><img alt="MCP stdio server" src="https://img.shields.io/badge/MCP-stdio%20server-8A2BE2"></a>
-  <a href="#development"><img alt="Rust edition 2024" src="https://img.shields.io/badge/Rust-edition%202024-B7410E?logo=rust&logoColor=white"></a>
   <a href="#installation"><img alt="Platforms: Linux, macOS, Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey"></a>
   <a href="https://buycoffee.to/clayy"><img alt="Buy me a coffee on buycoffee.to" src="https://img.shields.io/badge/%E2%98%95%20buy%20me%20a%20coffee-buycoffee.to-009052"></a>
 </p>
-
-<!--
-Badges to enable later (paste into the row above):
-
-After the first GitHub release:
-  <a href="https://github.com/SzymonSow/gillie/releases"><img alt="Release" src="https://img.shields.io/github/v/release/SzymonSow/gillie"></a>
-
-After the AMO listing is live (replace <slug> with the listing slug):
-  <a href="https://addons.mozilla.org/firefox/addon/<slug>/"><img alt="AMO version" src="https://img.shields.io/amo/v/<slug>"></a>
-  <a href="https://addons.mozilla.org/firefox/addon/<slug>/"><img alt="AMO users" src="https://img.shields.io/amo/users/<slug>"></a>
--->
 
 ---
 
