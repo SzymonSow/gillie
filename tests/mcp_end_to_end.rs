@@ -518,7 +518,7 @@ mod suite {
             assert_eq!(code(&r), "version_mismatch");
             let t = text(&r);
             assert!(
-                t.contains("0.1.0")
+                t.contains(env!("CARGO_PKG_VERSION"))
                     && t.contains("9.9.9")
                     && t.contains("ffffffff")
                     && t.contains(&hash()[..8]),

@@ -78,6 +78,15 @@ fn permission_ok(p: &Value) -> bool {
             .is_some_and(|b| p.as_object().unwrap().len() == 1 && b.values().all(Value::is_string))
 }
 
+// a CRLF checkout changes the tools hash, so the binary refuses the published add-on (issue #1)
+#[test]
+fn embedded_tools_json_has_lf_line_endings() {
+    assert!(
+        !TOOLS_JSON.contains('\r'),
+        "tools.json was checked out with CRLF"
+    );
+}
+
 #[test]
 fn tools_json_follows_claude_code_schema_rules() {
     let v: Value = serde_json::from_str(TOOLS_JSON).expect("tools.json parses");
